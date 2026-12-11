@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // আগে থেকেই থাকলে আবার তৈরি করার চেষ্টা না করা (লোকাল/সার্ভার ডাটাবেস অমিল হলে)
+        if (Schema::hasTable('payrolls')) {
+            return;
+        }
+
         Schema::create('payrolls', function (Blueprint $table) {
             $table->id();
             $table->foreignId('staff_employee_id')->constrained('staff_employees')->cascadeOnDelete();

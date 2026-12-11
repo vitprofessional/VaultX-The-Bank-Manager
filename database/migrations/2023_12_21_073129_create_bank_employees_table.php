@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // আগে থেকেই থাকলে আবার তৈরি করার চেষ্টা না করা (লোকাল/সার্ভার ডাটাবেস অমিল হলে)
+        if (Schema::hasTable('bank_employees')) {
+            return;
+        }
+
         Schema::create('bank_employees', function (Blueprint $table) {
             $table->id();
             $table->text('name')->nullable();

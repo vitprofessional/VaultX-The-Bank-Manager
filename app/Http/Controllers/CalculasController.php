@@ -2,144 +2,196 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\BankCapital;
 use App\Models\BankEmployee;
-use Session;
-use Hash;
+use App\Models\DayClosing;
+use App\Models\DebitCredit;
+use App\Support\AuditLogger;
+use App\Support\CurrentEmployee;
+use App\Support\DayCloseGuard;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class CalculasController extends Controller
 {
-    public function index(){
-        return view('adminPanel.home');
+    private const MONEY_RULE = ['numeric', 'min:0', 'max:999999999999'];
+
+    public function index(Request $request)
+    {
+        if (CurrentEmployee::isSuperAdmin()) {
+            // ভিউয়ের মতোই: ক্যাশিয়ার বাছাই না থাকলে নামের ক্রমে প্রথম ক্যাশিয়ার
+            $cashierId = CurrentEmployee::resolveCashierId($request->get('cashierId'))
+                ?? BankEmployee::where('profileType', CurrentEmployee::CASHIER)->orderBy('name')->value('id');
+        } else {
+            $cashierId = CurrentEmployee::id();
+        }
+
+        return view('adminPanel.home', [
+            'openingSuggestion' => $this->openingSuggestion($cashierId),
+            'todayClosed' => DayCloseGuard::isClosed($cashierId, now()),
+        ]);
     }
-    
-    public function editCalculas($id){
-        // $capitalId  = $id;
-        $dateToday  = date('Y-m-d');
-        $data   = BankCapital::find($id);
-        return view('adminPanel.home',['data'=>$data,'capitalId'=>$id]);
+
+    public function editCalculas($id)
+    {
+        $record = BankCapital::find($id);
+        if (!$record) {
+            return redirect()->route('cashBook')->with('error', 'Sorry! Record not found');
+        }
+
+        if (!CurrentEmployee::canTouchCashierRecord($record->employee_id)) {
+            return redirect()->route('cashBook')->with('error', 'এই রেকর্ড এডিট করার অনুমতি আপনার নেই।');
+        }
+
+        if ($reason = DayCloseGuard::denyReason($record->employee_id, $record->created_at)) {
+            return redirect()->route('cashBook')->with('error', $reason);
+        }
+
+        return view('adminPanel.home', [
+            'editRecord' => $record,
+            'capitalId' => $record->id,
+            'todayClosed' => false,
+        ]);
     }
-    
-    public function saveCalculas(Request $requ){
-        $employee_id        = $requ->employeeId;
+
+    public function saveCalculas(Request $requ)
+    {
+        $requ->validate([
+            'liquid' => array_merge(['required'], self::MONEY_RULE),
+            'handCash' => array_merge(['required'], self::MONEY_RULE),
+        ]);
+
+        $cashierId = CurrentEmployee::resolveCashierId($requ->employeeId);
+        if (!$cashierId) {
+            return back()->with('error', 'শুধু ক্যাশিয়ার বা সুপার অ্যাডমিন (ক্যাশিয়ার বেছে নিয়ে) এন্ট্রি দিতে পারবেন।');
+        }
+
+        if ($reason = DayCloseGuard::denyReason($cashierId, now())) {
+            return back()->with('error', $reason);
+        }
+
+        $exists = BankCapital::where('employee_id', $cashierId)
+            ->whereDate('created_at', now()->toDateString())
+            ->exists();
+        if ($exists) {
+            return back()->with('error', 'আজকের হিসাব আগেই তৈরি করা হয়েছে। প্রয়োজনে Edit Record দিয়ে বদলান।');
+        }
 
         $data = new BankCapital();
-        $data->ob           = $requ->liquid;
-        $data->cb           = $requ->handCash;
-        $data->employee_id  = $requ->employeeId;
-        if($data->save()):
-            return back()->with('success','Capital details saved successfully');
-        else:
-            return back()->with('error','Sorry! There was an error. Please try later');
-        endif;            
+        $data->ob = $requ->liquid;
+        $data->cb = $requ->handCash;
+        $data->employee_id = $cashierId;
+
+        if ($data->save()) {
+            AuditLogger::log('capital.create', $data, null, $data->toArray());
+            return back()->with('success', 'আজকের ওপেনিং সংরক্ষণ করা হয়েছে।');
+        }
+
+        return back()->with('error', 'Sorry! There was an error. Please try later');
     }
-    
-    public function updateCalculas(Request $requ){
-        $data               = BankCapital::find($requ->capitalId);
-        $data->ob           = $requ->liquid;
-        $data->cb           = $requ->handCash;
-        $data->lastBalance  = $requ->lastBalance;
-        if($data->save()):
-            return back()->with('success','Capital details update successfully');
-        else:
-            return back()->with('error','Sorry! There was an error. Please try later');
-        endif;            
+
+    public function updateCalculas(Request $requ)
+    {
+        $requ->validate([
+            'capitalId' => ['required', 'integer'],
+            'liquid' => array_merge(['required'], self::MONEY_RULE),
+            'handCash' => array_merge(['required'], self::MONEY_RULE),
+            'lastBalance' => array_merge(['nullable'], self::MONEY_RULE),
+        ]);
+
+        $data = BankCapital::find($requ->capitalId);
+        if (!$data) {
+            return back()->with('error', 'Sorry! Record not found');
+        }
+
+        if (!CurrentEmployee::canTouchCashierRecord($data->employee_id)) {
+            return back()->with('error', 'এই রেকর্ড এডিট করার অনুমতি আপনার নেই।');
+        }
+
+        if ($reason = DayCloseGuard::denyReason($data->employee_id, $data->created_at)) {
+            return back()->with('error', $reason);
+        }
+
+        $old = $data->toArray();
+        $data->ob = $requ->liquid;
+        $data->cb = $requ->handCash;
+        $data->lastBalance = $requ->lastBalance;
+
+        if ($data->save()) {
+            AuditLogger::log('capital.update', $data, $old, $data->toArray());
+            return redirect()->route('cashBook', CurrentEmployee::isSuperAdmin() ? ['cashierId' => $data->employee_id] : [])
+                ->with('success', 'হিসাব পরিবর্তন সংরক্ষণ করা হয়েছে।');
+        }
+
+        return back()->with('error', 'Sorry! There was an error. Please try later');
     }
-    
-    public function debitCredit(){
+
+    public function debitCredit()
+    {
         return view('adminPanel.debitCredit');
     }
-    
-    public function bankEmployee(){
-        if(Session::has('superAdmin')):
-            $employeeId = BankEmployee::find(Session::get('superAdmin'))->id;
-        elseif(Session::has('generalAdmin')):
-            $employeeId = BankEmployee::find(Session::get('generalAdmin'))->id;
-        elseif(Session::has('manager')):
-            $employeeId = BankEmployee::find(Session::get('manager'))->id;
-        else:
-            $employeeId = BankEmployee::find(Session::get('cashier'))->id;
-        endif;
 
+    /**
+     * আগের দিনের ক্লোজিং থেকে আজকের ওপেনিং প্রস্তাব।
+     * EOD Balance → Liquid, EOD Cash → Hand Cash
+     */
+    private function openingSuggestion(?int $cashierId): ?array
+    {
+        if (!$cashierId) {
+            return null;
+        }
 
-        $profile = BankEmployee::find($employeeId);
-        if($profile->profileType == 1):
-            $bankEmployee = BankEmployee::orderBy('id','desc')->get();
-            return view('adminPanel.createEmployee',['data'=>$bankEmployee]);
-        elseif($profile->profileType == 2 || $profile->profileType == 3):
-            $bankEmployee = BankEmployee::where(['creator'=>$employeeId])->orderBy('id','desc')->get();
-            return view('adminPanel.createEmployee',['data'=>$bankEmployee]);
-        else:
-            return "<div class='alert alert-info'>Sorry! you are not eligable to view this page</div>";
-        endif;
-    }
+        $today = now()->toDateString();
 
-    public function employeeRegister(Request $requ){
-        if($requ->profileId):
-            $data = BankEmployee::find($requ->profileId);
-        else:
-            $chk = BankEmployee::where(['employeeId'=>$requ->loginId])->get();
-            if(!empty($chk) && $chk->count()>0):
-                return back()->with('error','Sorry! Employee already exist');
-            endif;
-            $data = new BankEmployee();
-        endif;
-        $data->name         = $requ->employeeName;
-        $data->email        = $requ->employeeMail;
-        $data->employeeId   = $requ->loginId;
-        $data->profileType  = $requ->profileType;
-        if($requ->loginPass):
-            $hashPass           = Hash::make($requ->loginPass);
-            $data->password     = $hashPass;
-            $data->creator      = $requ->employeeId;
-        endif;
-        if($data->save()):
-            return back()->with('success','Success! Employee details saved successfully');
-        else:
-            return back()->with('error','Sorry! Employee details failed to save');
-        endif;
-    }
+        if (Schema::hasTable('day_closings')) {
+            $closing = DayClosing::where('employee_id', $cashierId)
+                ->whereDate('close_date', '<', $today)
+                ->orderBy('close_date', 'desc')
+                ->first();
+        } else {
+            $closing = null;
+        }
 
-    public function changeUserPass(){
-        return view('adminPanel.updatePassword');
-    }
+        $previous = BankCapital::where('employee_id', $cashierId)
+            ->whereDate('created_at', '<', $today)
+            ->orderBy('created_at', 'desc')
+            ->first();
 
-    public function updatePassword(Request $requ){
-        if($requ->newPass != $requ->confirmPass):
-            return back()->with('error','New password not match confirm password');
-        endif;
-        $chk = BankEmployee::find($requ->employeeId);
-        if(!empty($chk)):
-            $hashPass   = $chk->password;
-            if(Hash::check($requ->loginPass,$hashPass)):
-                $newHashPass = Hash::make($requ->newPass);
-                $chk->password = $newHashPass;
-                $chk->save();
-                return back()->with('success','Password changed successfully');
-            else:
-                return back()->with('error','Old password not match');
-            endif;
-        else:
-            return back()->with('error','Sorry! profile not found for update');
-        endif;
-    }
+        if (!$previous) {
+            return null;
+        }
 
-    public function userProfile(){
-        return view('adminPanel.profile');
-    }
+        $previousDate = $previous->created_at->toDateString();
 
-    public function updateEmployeeProfile(Request $requ){
-        $chk = BankEmployee::find($requ->employeeId);
-        if(!empty($chk)):
-            $chk->name      = $requ->employeeName;
-            $chk->email     = $requ->employeeMail;
-            $chk->mobile    = $requ->employeeMobile;
-            $chk->save();
-            
-            return back()->with('success','Profile changed successfully');
-        else:
-            return back()->with('error','Sorry! profile not found for update');
-        endif;
+        // ঐ দিন ক্লোজ করা থাকলে ক্লোজিংয়ের সংরক্ষিত হিসাবই ব্যবহার
+        if ($closing && $closing->close_date->toDateString() === $previousDate) {
+            return [
+                'date' => $previousDate,
+                'liquid' => (float) $closing->eod_balance,
+                // ক্যাশ গুনে ক্লোজ করা হলে গোনা ক্যাশই পরের দিনের ওপেনিং ক্যাশ
+                'handCash' => (float) ($closing->counted_cash ?? $closing->eod_cash),
+                'closed' => true,
+            ];
+        }
+
+        if ($previous->lastBalance === null || $previous->lastBalance === '') {
+            return null;
+        }
+
+        $credit = (float) DebitCredit::where('employee_id', $cashierId)->where('txnType', 'Credit')
+            ->whereDate('created_at', $previousDate)->sum('amount');
+        $debit = (float) DebitCredit::where('employee_id', $cashierId)->where('txnType', 'Debit')
+            ->whereDate('created_at', $previousDate)->sum('amount');
+
+        $final = (float) $previous->ob + (float) $previous->cb + $credit - $debit;
+
+        return [
+            'date' => $previousDate,
+            'liquid' => (float) $previous->lastBalance,
+            'handCash' => $final - (float) $previous->lastBalance,
+            'closed' => false,
+        ];
     }
 }

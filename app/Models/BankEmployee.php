@@ -13,4 +13,16 @@ class BankEmployee extends Model
      * @var string
      */
     protected $table = 'bank_employees';
+
+    protected $hidden = ['password'];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'last_login_at' => 'datetime',
+    ];
+
+    public function isActive(): bool
+    {
+        return $this->is_active === null || (bool) $this->is_active;
+    }
 }

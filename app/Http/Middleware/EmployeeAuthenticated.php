@@ -2,10 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\CurrentEmployee;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Session;
 
 class EmployeeAuthenticated
 {
@@ -16,12 +16,8 @@ class EmployeeAuthenticated
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (
-            Session::has('superAdmin')
-            || Session::has('generalAdmin')
-            || Session::has('manager')
-            || Session::has('cashier')
-        ) {
+        // কর্মী মুছে গেলে বা রোল বদলালে সেশন ঠিক করে নেওয়া
+        if (CurrentEmployee::syncSession()) {
             return $next($request);
         }
 

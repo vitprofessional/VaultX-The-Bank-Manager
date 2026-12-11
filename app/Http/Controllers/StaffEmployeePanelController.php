@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\StaffAttendance;
 use App\Models\StaffEmployee;
+use App\Support\OfficeHours;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class StaffEmployeePanelController extends Controller
 {
@@ -23,18 +27,28 @@ class StaffEmployeePanelController extends Controller
         ]);
 
         if (!$this->isDesktopRequest($request->userAgent() ?? '')) {
-            return back()->with('error', 'Staff login is allowed only from desktop or laptop devices.')->withInput();
+            return back()->with('error', 'স্টাফ লগইন শুধু ডেস্কটপ বা ল্যাপটপ থেকে করা যায়।')->withInput();
+        }
+
+        $throttleKey = 'staff-login:' . Str::lower($validated['employee_code']) . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($throttleKey) / 60);
+            return back()->with('error', "অনেকবার ভুল হয়েছে। {$minutes} মিনিট পরে আবার চেষ্টা করুন।")->withInput();
         }
 
         $staff = StaffEmployee::where('employee_code', $validated['employee_code'])->first();
 
         if (!$staff || !$staff->can_login || $staff->status !== 'active' || empty($staff->login_password)) {
-            return back()->with('error', 'Login access is not available for this employee.');
+            RateLimiter::hit($throttleKey, 300);
+            return back()->with('error', 'এই কোডে লগইনের অনুমতি নেই। অ্যাডমিনের সাথে কথা বলুন।');
         }
 
         if (!Hash::check($validated['password'], (string) $staff->login_password)) {
-            return back()->with('error', 'Invalid employee code or password.');
+            RateLimiter::hit($throttleKey, 300);
+            return back()->with('error', 'কর্মী কোড বা পাসওয়ার্ড ঠিক নয়।');
         }
+
+        RateLimiter::clear($throttleKey);
 
         $fingerprint = $validated['device_fingerprint'];
 
@@ -44,16 +58,17 @@ class StaffEmployeePanelController extends Controller
                 ->exists();
 
             if ($alreadyBound) {
-                return back()->with('error', 'This computer is already bound to another user. One PC can be used by only one user.');
+                return back()->with('error', 'এই কম্পিউটার আগেই অন্য একজনের সাথে যুক্ত। একটি কম্পিউটার একজনই ব্যবহার করতে পারেন।');
             }
 
             $staff->device_fingerprint = $fingerprint;
             $staff->device_bound_at = now();
             $staff->save();
         } elseif ($staff->device_fingerprint !== $fingerprint) {
-            return back()->with('error', 'Login denied. This account is bound to another computer.');
+            return back()->with('error', 'এই অ্যাকাউন্ট অন্য কম্পিউটারের সাথে যুক্ত। কম্পিউটার বদলাতে অ্যাডমিনকে বলুন।');
         }
 
+        $request->session()->regenerate();
         session()->put('staffEmployee', $staff->id);
 
         return redirect()->route('staffDashboard');
@@ -63,31 +78,36 @@ class StaffEmployeePanelController extends Controller
     {
         session()->forget('staffEmployee');
 
-        return redirect()->route('staffLogin')->with('success', 'Logout successful.');
+        return redirect()->route('staffLogin')->with('success', 'লগআউট হয়েছে।');
     }
 
     public function dashboard()
     {
         $staff = $this->currentStaff();
         if (!$staff) {
-            return redirect()->route('staffLogin')->with('error', 'Session expired. Please login again.');
+            return redirect()->route('staffLogin')->with('error', 'সেশন শেষ হয়ে গেছে। আবার লগইন করুন।');
         }
 
-        $today = date('Y-m-d');
-        $todayAttendance = StaffAttendance::where('staff_employee_id', $staff->id)
-            ->whereDate('attendance_date', $today)
-            ->first();
-
-        $recentAttendance = StaffAttendance::where('staff_employee_id', $staff->id)
-            ->orderBy('attendance_date', 'desc')
-            ->limit(10)
+        $now = Carbon::now();
+        $monthStart = $now->copy()->startOfMonth()->toDateString();
+        $monthRecords = StaffAttendance::where('staff_employee_id', $staff->id)
+            ->whereBetween('attendance_date', [$monthStart, $now->copy()->endOfMonth()->toDateString()])
             ->get();
 
         return view('staffPanel.dashboard', [
             'staff' => $staff,
-            'today' => $today,
-            'todayAttendance' => $todayAttendance,
-            'recentAttendance' => $recentAttendance,
+            'now' => $now,
+            'hours' => OfficeHours::get(),
+            'isOff' => OfficeHours::isOffDay($now),
+            'todayAttendance' => $monthRecords->first(fn ($r) => Carbon::parse($r->attendance_date)->isSameDay($now)),
+            'month' => [
+                'present' => $monthRecords->where('status', 'present')->count(),
+                'late' => $monthRecords->where('status', 'late')->count(),
+                'absent' => $monthRecords->where('status', 'absent')->count(),
+                'leave' => $monthRecords->where('status', 'leave')->count(),
+            ],
+            'recentAttendance' => StaffAttendance::where('staff_employee_id', $staff->id)
+                ->orderByDesc('attendance_date')->limit(8)->get(),
         ]);
     }
 
@@ -95,7 +115,7 @@ class StaffEmployeePanelController extends Controller
     {
         $staff = $this->currentStaff();
         if (!$staff) {
-            return redirect()->route('staffLogin')->with('error', 'Session expired. Please login again.');
+            return redirect()->route('staffLogin')->with('error', 'সেশন শেষ হয়ে গেছে। আবার লগইন করুন।');
         }
 
         $validated = $request->validate([
@@ -109,44 +129,103 @@ class StaffEmployeePanelController extends Controller
         $staff->mobile = $validated['mobile'] ?? null;
         $staff->save();
 
-        return back()->with('success', 'Profile updated successfully.');
+        return back()->with('success', 'প্রোফাইল সংরক্ষণ হয়েছে।');
     }
 
-    public function saveTodayAttendance(Request $request)
+    /** আসার হাজিরা — সময় সার্ভার থেকে নেওয়া হয়, কর্মী নিজে লিখতে পারেন না। */
+    public function checkIn(Request $request)
+    {
+        $staff = $this->guard();
+        if ($staff instanceof \Illuminate\Http\RedirectResponse) {
+            return $staff;
+        }
+
+        $now = Carbon::now();
+        $existing = $this->todayRecord($staff, $now);
+        if ($existing) {
+            return back()->with('error', $existing->marked_by === null && $existing->check_in_time
+                ? 'আজকের আসার হাজিরা আগেই দেওয়া হয়েছে।'
+                : 'আজকের হাজিরা অ্যাডমিন আগেই দিয়ে দিয়েছেন। বদলাতে চাইলে অ্যাডমিনকে বলুন।');
+        }
+
+        $time = $now->format('H:i:s');
+        $late = OfficeHours::isLate($time);
+
+        StaffAttendance::create([
+            'staff_employee_id' => $staff->id,
+            'attendance_date' => $now->toDateString(),
+            'status' => $late ? 'late' : 'present',
+            'check_in_time' => $time,
+            'note' => $request->filled('note') ? Str::limit(trim($request->input('note')), 250, '') : null,
+            'marked_by' => null,
+        ]);
+
+        return back()->with('success', 'আসার হাজিরা হয়েছে — ' . OfficeHours::bnTime($now) . ($late ? ' (দেরি)' : '') . '।');
+    }
+
+    public function checkOut(Request $request)
+    {
+        $staff = $this->guard();
+        if ($staff instanceof \Illuminate\Http\RedirectResponse) {
+            return $staff;
+        }
+
+        $now = Carbon::now();
+        $rec = $this->todayRecord($staff, $now);
+
+        if (!$rec || !$rec->check_in_time || !in_array($rec->status, ['present', 'late'], true)) {
+            return back()->with('error', 'আগে আসার হাজিরা দিন, তারপর যাওয়ার সময় দেওয়া যাবে।');
+        }
+        if ($rec->check_out_time) {
+            return back()->with('error', 'আজকের যাওয়ার সময় আগেই দেওয়া হয়েছে।');
+        }
+
+        $rec->update(['check_out_time' => $now->format('H:i:s')]);
+
+        return back()->with('success', 'যাওয়ার সময় সংরক্ষণ হয়েছে — ' . OfficeHours::bnTime($now) . '।');
+    }
+
+    public function leaveToday(Request $request)
+    {
+        $staff = $this->guard();
+        if ($staff instanceof \Illuminate\Http\RedirectResponse) {
+            return $staff;
+        }
+
+        $now = Carbon::now();
+        if ($this->todayRecord($staff, $now)) {
+            return back()->with('error', 'আজকের হাজিরা আগেই দেওয়া হয়েছে।');
+        }
+
+        $request->validate(['note' => ['required', 'string', 'max:250']], ['note.required' => 'ছুটির কারণ লিখুন।']);
+
+        StaffAttendance::create([
+            'staff_employee_id' => $staff->id,
+            'attendance_date' => $now->toDateString(),
+            'status' => 'leave',
+            'note' => trim($request->input('note')),
+            'marked_by' => null,
+        ]);
+
+        return back()->with('success', 'আজকের ছুটি জানানো হয়েছে। অ্যাডমিন দেখে নেবেন।');
+    }
+
+    private function guard()
     {
         $staff = $this->currentStaff();
         if (!$staff) {
-            return redirect()->route('staffLogin')->with('error', 'Session expired. Please login again.');
+            return redirect()->route('staffLogin')->with('error', 'সেশন শেষ হয়ে গেছে। আবার লগইন করুন।');
         }
-
         if (!$staff->attendance_access) {
-            return back()->with('error', 'Attendance access is not granted for your account.');
+            return back()->with('error', 'আপনার অ্যাকাউন্টে নিজে হাজিরা দেওয়ার অনুমতি নেই।');
         }
 
-        $validated = $request->validate([
-            'status' => ['required', 'in:present,late,leave'],
-            'check_in_time' => ['nullable', 'date_format:H:i'],
-            'check_out_time' => ['nullable', 'date_format:H:i'],
-            'note' => ['nullable', 'string', 'max:1000'],
-        ]);
+        return $staff;
+    }
 
-        $today = date('Y-m-d');
-
-        StaffAttendance::updateOrCreate(
-            [
-                'staff_employee_id' => $staff->id,
-                'attendance_date' => $today,
-            ],
-            [
-                'status' => $validated['status'],
-                'check_in_time' => $validated['check_in_time'] ?? null,
-                'check_out_time' => $validated['check_out_time'] ?? null,
-                'note' => $validated['note'] ?? null,
-                'marked_by' => null,
-            ]
-        );
-
-        return back()->with('success', 'Today\'s attendance saved successfully.');
+    private function todayRecord(StaffEmployee $staff, Carbon $now): ?StaffAttendance
+    {
+        return StaffAttendance::where('staff_employee_id', $staff->id)->whereDate('attendance_date', $now->toDateString())->first();
     }
 
     private function currentStaff(): ?StaffEmployee

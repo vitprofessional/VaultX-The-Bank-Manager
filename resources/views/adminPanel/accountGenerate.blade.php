@@ -1,357 +1,136 @@
 @extends('adminPanel.include')
-@section('calculasTitle') Generate Account @endsection
-<style>
-    .account-print-wrap {
-        width: 89mm;
-        max-width: 89mm;
-        margin: 0 auto;
-    }
+@push('styles')
+@include('adminPanel.partials.card-styles')
+@endpush
 
-    .account-view-card {
-        width: 89mm;
-        height: 51mm;
-        border: 0.2mm solid #2f3742;
-        border-radius: 2.6mm;
-        overflow: hidden;
-        background: #f7f9fb;
-        box-shadow: none;
-    }
-
-    .account-view-header {
-        background: #e7edf1;
-        border-bottom: 0.2mm solid #2f3742;
-        color: #0f2233;
-        font-weight: 700;
-        padding: 1.7mm 2.6mm;
-        font-size: 3.05mm;
-        line-height: 1.2;
-    }
-
-    .account-view-body {
-        padding: 2.1mm 2.35mm;
-        font-size: 2.45mm;
-        line-height: 1.24;
-    }
-
-    .account-bank-head {
-        display: grid;
-        grid-template-columns: 11mm 14mm 1fr 11mm;
-        align-items: center;
-        gap: 1.7mm;
-        margin-bottom: 1.3mm;
-    }
-
-    .account-bank-head .logo-left,
-    .account-bank-head .logo-main,
-    .account-bank-head .logo-right {
-        width: 100%;
-        height: 5mm;
-        object-fit: contain;
-    }
-
-    .account-bank-title {
-        font-size: 3.5mm;
-        font-weight: 800;
-        margin: 0;
-        color: #102033;
-        line-height: 1.15;
-    }
-
-    .account-bank-meta {
-        text-align: center;
-        margin: 0.9mm 0 1.5mm;
-    }
-
-    .account-bank-meta p {
-        margin: 0;
-        font-size: 2.62mm;
-        line-height: 1.27;
-        color: #102033;
-    }
-
-    .account-bank-meta strong {
-        font-weight: 800;
-    }
-
-    .account-view-table {
-        width: 100%;
-        border-collapse: collapse;
-        background: #fff;
-        border: 0.2mm solid #2f3742;
-    }
-
-    .account-view-table th,
-    .account-view-table td {
-        border: 0.2mm solid #2f3742;
-        padding: 0.2rem 0.5rem;
-        font-size: 2.45mm;
-        font-weight: bold;
-        line-height: 1;
-        color: #111827;
-        vertical-align: middle;
-    }
-
-    .account-view-table th {
-        width: 26mm;
-        font-weight: 800;
-        background: #f2f5f7;
-        text-align: left;
-        white-space: nowrap;
-    }
-
-    .account-view-table td {
-        word-break: break-word;
-    }
-
-    .account-view-table .label-tight {
-        width: 20mm;
-        white-space: nowrap;
-    }
-
-    .account-details-title {
-        padding: 0.2rem 0.5rem;
-        font-size: 0.75rem;
-        border-bottom: none !important;
-        border: 1px solid #000000;
-        color: #000;
-        font-weight: bold;
-        letter-spacing: 0.01em;
-    }
-
-    .account-details-note {
-        color: #1f2937;
-        font-size: 2.3mm;
-        line-height: 1.35;
-        margin-top: 0.2rem;
-    }
-
-    .account-view-table th {
-        color: #0f172a;
-    }
-
-    .account-view-table td {
-        color: #111827;
-    }
-
-    @media print {
-        @page {
-            size: auto;
-            margin: 0;
-        }
-
-        html,
-        body {
-            background: #ffffff !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            width: 100% !important;
-            height: 100% !important;
-            min-height: 100% !important;
-            overflow: hidden !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-        }
-
-        .row.align-items-center.v-100 {
-            min-height: auto !important;
-            height: auto !important;
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-
-        .row.align-items-center.v-100 > :not(#printArea) {
-            display: none !important;
-        }
-
-        #printArea {
-            position: relative !important;
-            inset: auto !important;
-            width: 100% !important;
-            min-height: 100vh !important;
-            margin: 0 !important;
-            display: grid !important;
-            justify-items: left !important;
-            align-items: start !important;
-            padding: 8mm 6mm 0 !important;
-            box-sizing: border-box !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-            page-break-before: avoid !important;
-            page-break-after: avoid !important;
-            overflow: hidden !important;
-        }
-
-        #printArea .account-print-wrap {
-            width: 89mm !important;
-            max-width: 89mm !important;
-            margin: 0 auto !important;
-            padding: 0 !important;
-        }
-
-        #printArea .row,
-        #printArea [class*='col-'],
-        #printArea .account {
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-
-        #printArea .account-view-card {
-            margin: 0 auto !important;
-            background: #ffffff !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-            page-break-before: avoid !important;
-            page-break-after: avoid !important;
-        }
-
-        #printArea .account-view-table {
-            border-collapse: collapse !important;
-            border-spacing: 0 !important;
-            border: 0.2mm solid #2f3742 !important;
-            background: #ffffff !important;
-        }
-
-        #printArea .account-view-table th,
-        #printArea .account-view-table td {
-            border: 0.2mm solid #2f3742 !important;
-            color: #111827 !important;
-        }
-
-        #printArea .account-view-table th {
-            background: #f2f5f7 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-        }
-
-        .noprint {
-            display: none !important;
-        }
-    }
-</style>
+@section('calculasTitle') অ্যাকাউন্ট কার্ড @endsection
 @section('calculasBody')
-<div class="row align-items-center v-100">
-    @if(isset($data))
-    <div class="row text-center">
-        <div class="col-12 account-print-wrap">
-            <div class="action-toolbar justify-content-center">
-                <button class="btn btn-warning btn-sm noprint" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
-                <a class="btn btn-success btn-sm noprint" href="{{ route('accountCreation') }}"><i class="fas fa-plus"></i> Add New</a>
-                <a href="{{ route('acList') }}" class="btn btn-primary btn-sm noprint"><i class="fas fa-users"></i> Account List</a>
-                <a href="{{ route('acEdit',['id'=>$data->id]) }}" class="btn btn-sm btn-success noprint" title="Edit Data"><i class="fa-solid fa-file-pen"></i> Edit Data</a>
-            </div>
+@if(isset($data))
+@php
+    $typeBn = ['Savings' => 'সঞ্চয়ী হিসাব', 'Current' => 'চলতি হিসাব', 'School Banking' => 'স্কুল ব্যাংকিং', 'Interest Fee' => 'সুদমুক্ত হিসাব', 'Salary' => 'বেতন হিসাব'];
+    $fingerBn = ['1' => 'বৃদ্ধাঙ্গুল', '2' => 'তর্জনী', '3' => 'মধ্যমা', '4' => 'অনামিকা', '5' => 'কনিষ্ঠা'];
+    $fingerText = $data->acFinger ? ((str_starts_with($data->acFinger, 'L') ? 'বাম হাতের ' : 'ডান হাতের ') . ($fingerBn[substr($data->acFinger, 1)] ?? '') . ' (' . $data->acFinger . ')') : 'দেওয়া হয়নি';
+    $opener = \App\Models\BankEmployee::find($data->employee_id);
+    $canEditAc = Session::has('superAdmin') || (int) $data->employee_id === (int) $employee_id;
+@endphp
+<div class="bm-page bm-c-teacher">
+    <header class="bm-page-head noprint">
+        <span class="bm-head-icon"><i class="fa-solid fa-id-card" aria-hidden="true"></i></span>
+        <div class="bm-head-copy">
+            <h1>অ্যাকাউন্ট কার্ড</h1>
+            <p>{{ $data->acName }} — <span class="bm-mono">{{ \App\Support\BnFormat::accountNo($data->acNumber) }}</span></p>
         </div>
-    </div>
-    <div class="row" id="printArea">
-        <div class="col-4 mx-auto account-print-wrap my-2 account">
-            <div class="account-view-card">
-                @php
-                if(!empty($serverData) && $serverData->count()>0):
-                    $bankName           = $serverData->bank_name;
-                    $linked_branch      = $serverData->linked_branch;
-                    $branch_district    = $serverData->branch_district;
-                    $routing_number     = $serverData->routing_number;
-                    $swift_code         = $serverData->swift_code;
-                    $helpline           = $serverData->helpline;
-                    if(!empty($serverData->bank_logo)):
-                        $bank_logo          = asset('/public/upload/logos/').'/'.$serverData->bank_logo;
-                    else:
-                        $bank_logo          = asset('/public/img/')."/bankLogo.png";
-                    endif;
-                    if(!empty($serverData->logo_2)):
-                        $secondLogo         = asset('/public/upload/logos/').'/'.$serverData->logo_2;
-                    else:
-                        $secondLogo         = asset('/public/img/')."/abLogo.jpg";
-                    endif;
-                    if(!empty($serverData->logo_3)):
-                        $logo_3             = asset('/public/upload/logos/').'/'.$serverData->logo_3;
-                    else:
-                        $logo_3             = asset('/public/img/')."/rocket.jpg";
-                    endif;
-                    
-                    $contactNo          = $serverData->contact_number;
-                else:
-                    $bankName           = "Dutch Banla Bank PLC";
-                    $linked_branch      = "Jhawtala SME/Krishi";
-                    $branch_district    = "Cumilla";
-                    $routing_number     = "090191161";
-                    $swift_code         = "DBBLBDDH";
-                    $helpline           = "16216";
-                    $contactNo          = "01836994770";
-                endif;
-                @endphp
-                <div class="account-view-body">
-                    <div class="account-bank-head">
-                        <img src="{{ $secondLogo }}" alt="{{ $bankName }}" class="logo-left">
-                        <img src="{{ $bank_logo }}" alt="{{ $bankName }}" class="logo-main">
-                        <h6 class="account-bank-title">{{ $bankName }}</h6>
-                        <img src="{{ $logo_3 }}" alt="{{ $bankName }}" class="logo-right">
-                    </div>
+        <div class="bm-head-actions">
+            <button type="button" class="bm-btn bm-btn-primary bm-btn-sm" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i> কার্ড প্রিন্ট</button>
+            <a href="{{ route('accountForms', ['id' => $data->id]) }}" class="bm-btn bm-btn-ghost bm-btn-sm"><i class="fa-solid fa-file-signature" aria-hidden="true"></i> ফর্ম ও আবেদন</a>
+            @if($canEditAc)
+                <a href="{{ route('acEdit', ['id' => $data->id]) }}" class="bm-btn bm-btn-ghost bm-btn-sm"><i class="fa-solid fa-pen" aria-hidden="true"></i> পরিবর্তন</a>
+            @endif
+            <a href="{{ route('accountCreation') }}" class="bm-btn bm-btn-ghost bm-btn-sm"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> নতুন</a>
+            <a href="{{ route('acList') }}" class="bm-btn bm-btn-ghost bm-btn-sm"><i class="fa-solid fa-address-book" aria-hidden="true"></i> তালিকা</a>
+        </div>
+    </header>
 
-                    <div class="account-bank-meta">
-                        <p><strong>Branch:</strong> {{ $linked_branch }}, <strong>District:</strong> {{ $branch_district }}</p>
-                        <p><strong>Routing Number:</strong> {{ $routing_number }}, <strong>SWIFT:</strong> {{ $swift_code }}</p>
-                    </div>
-                    
-                <div class="account-details-title">Account Details Card</div>
-                    @if(isset($data))
-                    @php
-                        $thumbLabels = [
-                            'L1' => 'Left Thumb (L1)',
-                            'L2' => 'Left Index (L2)',
-                            'L3' => 'Left Middle (L3)',
-                            'L4' => 'Left Ring (L4)',
-                            'L5' => 'Left Pinky (L5)',
-                            'R1' => 'Right Thumb (R1)',
-                            'R2' => 'Right Index (R2)',
-                            'R3' => 'Right Middle (R3)',
-                            'R4' => 'Right Ring (R4)',
-                            'R5' => 'Right Pinky (R5)',
-                        ];
-                        $thumbLabel = $thumbLabels[$data->acFinger] ?? $data->acFinger;
-                    @endphp
-                    <table class="account-view-table">
-                        <tbody>
-                            <tr>
-                                <th>A/C Name</th>
-                                <td colspan="3" style="font-size: 12px;">{{ $data->acName }}</td>
-                            </tr>
-                            <tr>
-                                <th>A/C Number</th>
-                                <td colspan="3" style="font-size: 12px;">{{ $data->acNumber }}</td>
-                            </tr>
-                            <tr>
-                                <th width="20%">Account Type</th>
-                                <td width="25%">{{ $data->acType }}</td>
-                                <th width="20%">Mobile</th>
-                                <td width="35%">{{ $data->acMobile }}</td>
-                            </tr>
-                            <tr>
-                                <th>Thumb</th>
-                                <td class="label-tight">{{ $thumbLabel }}</td>
-                                <th class="label-tight">Outlet</th>
-                                <td>Virtual IT Professional</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <p class="account-details-note"><strong>Branch:</strong> {{ $contactNo }} <strong>(9.30AM-5.30PM)</strong>, <strong>Helpline:</strong> {{ $helpline }} <strong>(24/7)</strong> </p>
-                    @else
-                    <div class="alert alert-info">
-                        <i class="fa-solid fa-info-circle"></i>
-                        <span>Sorry! No account data found</span>
-                    </div>
-                    @endif
+    @if(session()->has('success'))
+        <div class="alert alert-success mb-0 noprint"><i class="fa-solid fa-circle-check"></i> <span>{{ session()->get('success') }}</span></div>
+    @endif
+
+    <div class="bm-layout bm-layout-main bm-ac-layout">
+        <section class="bm-panel bm-ac-card-panel">
+            <div class="bm-panel-head bm-c-teacher">
+                <span class="bm-card-icon"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
+                <h2>প্রিন্টের প্রিভিউ</h2>
+                <span class="bm-chip">৮৯ মিমি কার্ড</span>
+            </div>
+            <div class="bm-panel-body">
+                <div class="bm-ac-stage">
+                <div id="printArea">
+                        <div class="account-print-wrap account">
+                            @php
+                                $cfg = (!empty($serverData) && $serverData->count() > 0) ? $serverData : null;
+                                $logoUrl = fn ($file, $fallback) => !empty($file) ? asset('/public/upload/logos/') . '/' . $file : asset('/public/img/') . '/' . $fallback;
+                                $bankName      = $cfg->bank_name ?? null ?: 'Dutch-Bangla Bank PLC';
+                                $linked_branch = $cfg->linked_branch ?? null ?: 'Jhawtala SME/Krishi';
+                                $branchDist    = $cfg->branch_district ?? null ?: 'Cumilla';
+                                $routingNo     = $cfg->routing_number ?? null ?: '090191161';
+                                $swiftCode     = $cfg->swift_code ?? null ?: 'DBBLBDDH';
+                                $helpline      = $cfg->helpline ?? null ?: '16216';
+                                $contactNo     = $cfg->contact_number ?? null ?: '01836994770';
+                                $outletName    = $cfg->business_name ?? null ?: 'Virtual IT Professional';
+                                $bankLogo      = $logoUrl($cfg->bank_logo ?? null, 'bankLogo.png');
+                                $agentLogo     = $logoUrl($cfg->logo_2 ?? null, 'abLogo.jpg');
+                                $sideLogo      = $logoUrl($cfg->logo_3 ?? null, 'rocket.jpg');
+
+                                $thumbLabels = ['1' => 'Thumb', '2' => 'Index', '3' => 'Middle', '4' => 'Ring', '5' => 'Pinky'];
+                                $finger = strtoupper(trim((string) $data->acFinger));
+                                $validFinger = (bool) preg_match('/^[LR][1-5]$/', $finger);
+                                $fingerTitle = $validFinger ? (($finger[0] === 'L' ? 'Left ' : 'Right ') . $thumbLabels[$finger[1]] . ' (' . $finger . ')') : '';
+                            @endphp
+                            <div class="ac-card">
+                                <div class="ac-top">
+                                    <img class="ac-side-logo" src="{{ $agentLogo }}" alt="Agent Banking">
+                                    <div class="ac-brand"><img src="{{ $bankLogo }}" alt=""><b>{{ $bankName }}</b></div>
+                                    <img class="ac-side-logo" src="{{ $sideLogo }}" alt="">
+                                </div>
+                                <div class="ac-rule"></div>
+                                <div class="ac-meta"><b>Branch:</b> {{ $linked_branch }}, {{ $branchDist }} &nbsp;·&nbsp; <b>Routing:</b> {{ $routingNo }} &nbsp;·&nbsp; <b>SWIFT:</b> {{ $swiftCode }}</div>
+                                <div class="ac-title">ACCOUNT DETAILS CARD</div>
+                                <table class="ac-table">
+                                    <colgroup><col style="width:15.5mm"><col style="width:26mm"><col style="width:11mm"><col></colgroup>
+                                    <tr><th>A/C Name</th><td colspan="3" class="ac-big ac-bn">{{ $data->acName }}</td></tr>
+                                    <tr><th>A/C Number</th><td colspan="3" class="ac-big ac-num">{{ \App\Support\BnFormat::accountNo($data->acNumber) }}</td></tr>
+                                    <tr><th>Account Type</th><td>{{ $data->acType }}</td><th>Mobile</th><td class="ac-num" style="letter-spacing:.02em">{{ $data->acMobile }}</td></tr>
+                                    <tr>
+                                        <th>Thumb</th>
+                                        <td>
+                                            @if($validFinger)
+                                                <span class="ac-fing" title="{{ $fingerTitle }}" aria-label="{{ $fingerTitle }}">
+                                                    @foreach([5,4,3,2,1] as $n)<i class="{{ $finger === 'L'.$n ? 'on' : '' }}"></i>@endforeach
+                                                    <span class="ac-sep"></span>
+                                                    @foreach([1,2,3,4,5] as $n)<i class="{{ $finger === 'R'.$n ? 'on' : '' }}"></i>@endforeach
+                                                    <b>{{ $finger }}</b>
+                                                </span>
+                                            @else
+                                                <span class="ac-fing"><span class="ac-none">{{ $data->acFinger ?: '—' }}</span></span>
+                                            @endif
+                                        </td>
+                                        <th>Outlet</th><td>{{ $outletName }}</td>
+                                    </tr>
+                                </table>
+                                <div class="ac-foot"><b>Branch:</b> {{ $contactNo }} ({{ $cfg->contact_hours ?? null ?: '9.30AM–5.30PM' }}) &nbsp;·&nbsp; <b>Helpline:</b> {{ $helpline }} (24/7)</div>
+                            </div>
+                        </div>
+                </div>
                 </div>
             </div>
-        </div>
-    </div>
-    @else
-    <div class="col-12 col-md-10 mx-auto my-2">
-        <div class="card">
-            <div class="card-body">
-                <div class="alert alert-info">Sorry! No data found with your query</div>
+            <div class="bm-panel-foot">
+                <span class="bm-help mb-0"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> প্রিন্টে শুধু এই কার্ডটি আসবে। প্রিন্ট সেটিংয়ে "Margins: None" আর "Background graphics" চালু রাখুন।</span>
             </div>
-        </div>
+        </section>
+
+        <aside class="bm-panel">
+            <div class="bm-panel-head bm-c-student">
+                <span class="bm-card-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
+                <h2>অ্যাকাউন্টের তথ্য</h2>
+            </div>
+            <div class="bm-panel-body">
+                <dl class="bm-dl">
+                    <dt>হিসাবধারী</dt><dd>{{ $data->acName }}</dd>
+                    <dt>অ্যাকাউন্ট নম্বর</dt><dd class="bm-mono">{{ \App\Support\BnFormat::accountNo($data->acNumber) }}</dd>
+                    <dt>হিসাবের ধরন</dt><dd>{{ $typeBn[$data->acType] ?? ($data->acType ?: '—') }}</dd>
+                    <dt>মোবাইল</dt><dd>@if($data->acMobile)<a class="bm-mono bm-tel" href="tel:{{ $data->acMobile }}">{{ $data->acMobile }}</a>@else — @endif</dd>
+                    <dt>আঙুলের ছাপ</dt><dd>{{ $fingerText }}</dd>
+                    <dt>আউটলেট</dt><dd>{{ $outletName }}</dd>
+                    <dt>খুলেছেন</dt><dd>{{ $opener->name ?? '—' }}</dd>
+                    <dt>খোলার তারিখ</dt><dd>{{ $data->created_at ? \App\Support\BnFormat::date($data->created_at) : '—' }}</dd>
+                </dl>
+            </div>
+        </aside>
     </div>
-    @endif
 </div>
+@else
+<div class="bm-page">
+    <div class="bm-panel"><div class="bm-empty-state"><i class="fa-solid fa-id-card" aria-hidden="true"></i> অ্যাকাউন্টটি পাওয়া যায়নি। <div class="mt-3"><a class="bm-btn bm-btn-ghost bm-btn-sm" href="{{ route('acList') }}">তালিকায় ফিরুন</a></div></div></div>
+</div>
+@endif
 @endsection

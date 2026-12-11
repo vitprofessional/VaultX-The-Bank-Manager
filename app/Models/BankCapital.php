@@ -8,4 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class BankCapital extends Model
 {
     use HasFactory;
+
+    protected $fillable = ['ob', 'cb', 'lastBalance', 'employee_id'];
 }

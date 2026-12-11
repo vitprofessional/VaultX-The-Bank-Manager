@@ -2,159 +2,148 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\AccountList;
 use App\Models\BankEmployee;
-use Session;
+use App\Support\AuditLogger;
+use App\Support\CurrentEmployee;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class FrontController extends Controller
 {
-    public function accountCreation(){
+    private const FINGERS = ['L1', 'L2', 'L3', 'L4', 'L5', 'R1', 'R2', 'R3', 'R4', 'R5'];
+
+    public function accountCreation()
+    {
         return view('adminPanel.accountCreation');
     }
-    public function aclist(){
+
+    public function aclist()
+    {
         return view('adminPanel.accountList');
     }
 
-    public function saveAccount(Request $requ){
-        $chk = AccountList::where(['acNumber'=>$requ->acNo])->get();
-        if(!$chk->isEmpty()):
-            return back()->with('error','Sorry! User already exist');
-        endif;
+    private function accountRules(?int $ignoreId = null): array
+    {
+        return [
+            'acName' => ['required', 'string', 'max:255'],
+            'acNo' => [
+                'required', 'string', 'max:30', 'regex:/^[0-9]+$/',
+                Rule::unique('account_lists', 'acNumber')->ignore($ignoreId),
+            ],
+            'acType' => ['required', 'string', 'max:50'],
+            'acMobile' => ['nullable', 'string', 'max:20'],
+            'acFinger' => ['nullable', Rule::in(self::FINGERS)],
+        ];
+    }
+
+    public function saveAccount(Request $requ)
+    {
+        $requ->validate($this->accountRules(), [
+            'acNo.unique' => 'এই অ্যাকাউন্ট নম্বর দিয়ে আগেই একটি অ্যাকাউন্ট খোলা আছে।',
+            'acNo.regex' => 'অ্যাকাউন্ট নম্বরে শুধু সংখ্যা দিন।',
+        ]);
 
         $data = new AccountList();
+        $data->acName = $requ->acName;
+        $data->acNumber = $requ->acNo;
+        $data->acType = $requ->acType;
+        $data->acMobile = trim((string) $requ->acMobile);
+        $data->acFinger = $requ->acFinger;
+        $data->employee_id = CurrentEmployee::id();
 
-        $data->acName       = $requ->acName;
-        $data->acNumber     = $requ->acNo;
-        $data->acType       = $requ->acType;
-        $data->acMobile     = $requ->acMobile;
-        $data->acFinger     = $requ->acFinger;
-        $data->employee_id  = $requ->employeeId;
+        if ($data->save()) {
+            AuditLogger::log('account.create', $data, null, $data->toArray());
+            // সংরক্ষণের পর সরাসরি কার্ড পেজ, যাতে প্রিন্ট করা যায়
+            return redirect()->route('acView', ['id' => $data->id])->with('success', 'অ্যাকাউন্ট তৈরি হয়েছে। এখন কার্ডটি প্রিন্ট করে কাস্টমারকে দিতে পারেন।');
+        }
 
-        if($data->save()):
-            return back()->with('success','Success! Account creation successfully');
-        else:
-            return back()->with('error','Opps! Account creation failed. Please try later');
-        endif;
-        
+        return back()->with('error', 'অ্যাকাউন্ট তৈরি করা যায়নি, আবার চেষ্টা করুন।');
     }
 
-    public function acView($id){
+    public function acView($id)
+    {
         $acData = AccountList::find($id);
-        return view('adminPanel.accountGenerate',['data'=>$acData]);
+        if (!$acData) {
+            return redirect()->route('acList')->with('error', 'অ্যাকাউন্টটি পাওয়া যায়নি।');
+        }
+
+        return view('adminPanel.accountGenerate', ['data' => $acData]);
     }
 
-    public function acEdit($id){
+    public function acEdit($id)
+    {
         $acData = AccountList::find($id);
-        
-        // Authorization check
-        if(!$this->canEditAccount($acData)):
-            return back()->with('error','Sorry! You do not have permission to edit this account');
-        endif;
-        
-        return view('adminPanel.accountUpdate',['data'=>$acData]);
+        if (!$acData) {
+            return redirect()->route('acList')->with('error', 'অ্যাকাউন্টটি পাওয়া যায়নি।');
+        }
+
+        if (!$this->canEditAccount($acData)) {
+            return back()->with('error', 'এই অ্যাকাউন্ট পরিবর্তনের অনুমতি আপনার নেই।');
+        }
+
+        return view('adminPanel.accountUpdate', ['data' => $acData]);
     }
 
-    public function acUpdate(Request $requ){
+    public function acUpdate(Request $requ)
+    {
         $data = AccountList::find($requ->acId);
-        if(isset($data)):
-            // Authorization check
-            if(!$this->canEditAccount($data)):
-                return back()->with('error','Sorry! You do not have permission to edit this account');
-            endif;
-            
-            $data->acName       = $requ->acName;
-            $data->acNumber     = $requ->acNo;
-            $data->acType       = $requ->acType;
-            $data->acMobile     = trim((string) $requ->acMobile);
-            $data->acFinger     = $requ->acFinger;
-            $data->employee_id  = $requ->employeeId ?? $data->employee_id;
+        if (!$data) {
+            return back()->with('error', 'Sorry! no data found');
+        }
 
-            if($data->save()):
-                return back()->with('success','Success! Account update successfully');
-            else:
-                return back()->with('error','Opps! Account failed to update. Please try later');
-            endif;
-        else:
-            return back()->with('error','Sorry! no data found');
-        endif;
-        
+        if (!$this->canEditAccount($data)) {
+            return back()->with('error', 'এই অ্যাকাউন্ট পরিবর্তনের অনুমতি আপনার নেই।');
+        }
+
+        $requ->validate($this->accountRules($data->id), [
+            'acNo.unique' => 'এই অ্যাকাউন্ট নম্বর অন্য একটি অ্যাকাউন্টে আছে।',
+            'acNo.regex' => 'অ্যাকাউন্ট নম্বরে শুধু সংখ্যা দিন।',
+        ]);
+
+        $old = $data->toArray();
+        $data->acName = $requ->acName;
+        $data->acNumber = $requ->acNo;
+        $data->acType = $requ->acType;
+        $data->acMobile = trim((string) $requ->acMobile);
+        $data->acFinger = $requ->acFinger;
+        // employee_id (কে খুলেছে) অপরিবর্তিত থাকবে
+
+        if ($data->save()) {
+            AuditLogger::log('account.update', $data, $old, $data->toArray());
+            return redirect()->route('acView', ['id' => $data->id])->with('success', 'অ্যাকাউন্টের তথ্য পরিবর্তন করা হয়েছে।');
+        }
+
+        return back()->with('error', 'অ্যাকাউন্ট পরিবর্তন করা যায়নি, আবার চেষ্টা করুন।');
     }
 
-    public function acDel($id){
+    public function acDelete($id)
+    {
         $acData = AccountList::find($id);
-        if(!empty($acData)):
-            // Authorization check
-            if(!$this->canEditAccount($acData)):
-                return back()->with('error','Sorry! You do not have permission to delete this account');
-            endif;
-            
-            if($acData->delete()):
-                return back()->with('success','Records successfully deleted');
-            endif;
-        endif;
+        if (!$acData) {
+            return back()->with('error', 'No records found for deleted');
+        }
 
-        return back()->with('error','No records found for deleted');
+        if (!$this->canEditAccount($acData)) {
+            return back()->with('error', 'এই অ্যাকাউন্ট মোছার অনুমতি আপনার নেই।');
+        }
+
+        $old = $acData->toArray();
+        $acData->delete();
+        AuditLogger::log('account.delete', $acData, $old, null);
+
+        return back()->with('success', 'অ্যাকাউন্টটি মুছে ফেলা হয়েছে।');
     }
-    
+
     /**
-     * Check if current user can edit/delete an account
-     * Super admin can edit all accounts, others can only edit their own
+     * সুপার অ্যাডমিন সব অ্যাকাউন্ট, অন্যরা শুধু নিজের খোলা অ্যাকাউন্ট এডিট/ডিলিট করতে পারবে।
      */
-    private function canEditAccount($account): bool
+    private function canEditAccount(AccountList $account): bool
     {
-        $currentAdminId = $this->getCurrentAdminId();
-        $currentAdmin = BankEmployee::find($currentAdminId);
-        
-        // Super admin can edit/delete any account
-        if($currentAdmin && $currentAdmin->profileType == 1):
+        if (CurrentEmployee::isSuperAdmin()) {
             return true;
-        endif;
-        
-        // Others can only edit their own accounts
-        return $account->employee_id == $currentAdminId;
-    }
-    
-    /**
-     * Get current admin ID from session
-     */
-    private function getCurrentAdminId(): ?int
-    {
-        if (Session::has('superAdmin')) {
-            return BankEmployee::find(Session::get('superAdmin'))?->id;
         }
 
-        if (Session::has('generalAdmin')) {
-            return BankEmployee::find(Session::get('generalAdmin'))?->id;
-        }
-
-        if (Session::has('manager')) {
-            return BankEmployee::find(Session::get('manager'))?->id;
-        }
-
-        if (Session::has('cashier')) {
-            return BankEmployee::find(Session::get('cashier'))?->id;
-        }
-
-        return null;
+        return (int) $account->employee_id === (int) CurrentEmployee::id();
     }
-
-    public function acDelete($id){
-        return $this->acDel($id);
-    }
-
-    public function editEmployee($id){
-        $bankEmployee = BankEmployee::find($id);
-        return view('adminPanel.createEmployee',['profile'=>$bankEmployee]);
-    }
-
-    public function delEmployee($id){
-        $bankEmployee = BankEmployee::find($id);
-        if($bankEmployee->delete()):
-            return back()->with('success','Records successfully deleted');
-        else:
-            return back()->with('error','No records found for deleted');
-        endif;
-    }
-
 }

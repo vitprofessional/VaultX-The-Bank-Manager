@@ -217,10 +217,9 @@
                                 <tr><td class="kv-label">Basic Salary</td><td class="kv-value">{{ number_format((float) $payroll->basic_salary, 2) }}</td></tr>
                                 <tr><td class="kv-label">Allowance</td><td class="kv-value">{{ number_format((float) $payroll->allowance, 2) }}</td></tr>
                                 <tr><td class="kv-label">Bonus</td><td class="kv-value">{{ number_format((float) $payroll->bonus, 2) }}</td></tr>
-                                <tr><td class="kv-label">Overtime</td><td class="kv-value">{{ number_format((float) $payroll->overtime, 2) }}</td></tr>
-                                <tr><td class="kv-label">Tax</td><td class="kv-value">{{ number_format((float) $payroll->tax, 2) }}</td></tr>
-                                <tr><td class="kv-label">Total Deductions</td><td class="kv-value">{{ number_format((float) ($payroll->tax + $payroll->deduction + $payroll->loan + $payroll->other_deduction), 2) }}</td></tr>
-                                <tr><td class="kv-label">Attendance Deduction</td><td class="kv-value">{{ number_format((float) $payroll->attendance_deduction, 2) }}</td></tr>
+                                <tr><td class="kv-label">Advance / Loan Repaid</td><td class="kv-value">{{ number_format((float) $payroll->loan, 2) }}</td></tr>
+                                <tr><td class="kv-label">Other Deductions</td><td class="kv-value">{{ number_format((float) $payroll->other_deduction, 2) }}</td></tr>
+                                <tr><td class="kv-label">Attendance Deduction{{ ($payroll->attendance_cut_mode ?? '') === 'waive' ? ' (waived)' : '' }}</td><td class="kv-value">{{ number_format((float) $payroll->attendance_deduction, 2) }}</td></tr>
                                 <tr><td class="kv-label">Net Salary</td><td class="kv-value">{{ number_format((float) $payroll->net_salary, 2) }}</td></tr>
                             </table>
                         </td>
@@ -236,9 +235,7 @@
                     </tr>
                 </table>
 
-                @if(!empty($payroll->salary_preset_source))
-                    <div class="note-box">Salary preset source: {{ $payroll->salary_preset_source }}</div>
-                @endif
+                
 
                 @if(!empty($payroll->note))
                     <div class="note-box">{{ $payroll->note }}</div>

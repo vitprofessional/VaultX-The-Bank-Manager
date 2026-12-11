@@ -6,9 +6,20 @@ use App\Http\Controllers\CalculasReportController;
 use App\Http\Controllers\DebitCreditController;
 use App\Http\Controllers\CalculasController;
 use App\Http\Controllers\FrontController;
+use App\Http\Controllers\DpsController;
+use App\Http\Controllers\AccountFormController;
 use App\Http\Controllers\ServerConfiguration;
 use App\Http\Controllers\EmployeePayrollController;
+use App\Http\Controllers\HrAttendanceController;
+use App\Http\Controllers\HrPayrollController;
+use App\Http\Controllers\HrPrintController;
+use App\Http\Controllers\HrStaffController;
 use App\Http\Controllers\StaffEmployeePanelController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -62,10 +73,9 @@ Route::middleware(['staffEmployee'])->group(function () {
         'updateProfile'
     ])->name('staffProfileSave');
 
-    Route::post('/staff/attendance/save', [
-        StaffEmployeePanelController::class,
-        'saveTodayAttendance'
-    ])->name('staffAttendanceSave');
+    Route::post('/staff/attendance/check-in', [StaffEmployeePanelController::class, 'checkIn'])->name('staffCheckIn');
+    Route::post('/staff/attendance/check-out', [StaffEmployeePanelController::class, 'checkOut'])->name('staffCheckOut');
+    Route::post('/staff/attendance/leave', [StaffEmployeePanelController::class, 'leaveToday'])->name('staffLeaveToday');
 
     Route::get('/staff/logout', [
         StaffEmployeePanelController::class,
@@ -75,10 +85,22 @@ Route::middleware(['staffEmployee'])->group(function () {
 
 
 Route::middleware(['employeeAuth'])->group(function(){
+    // আইকন-ভিত্তিক হোম ড্যাশবোর্ড ও মডিউল পেজ
     Route::get('/home',[
-        CalculasController::class,
+        DashboardController::class,
         'index'
     ])->name('home');
+
+    Route::get('/module/{slug}',[
+        DashboardController::class,
+        'module'
+    ])->name('module');
+
+    // দৈনিক ওপেনিং হিসাব (আগে /home-এ ছিল)
+    Route::get('/cash',[
+        CalculasController::class,
+        'index'
+    ])->name('cashBook');
 
     Route::post('/home/saveCalculas',[
         CalculasController::class,
@@ -109,6 +131,17 @@ Route::middleware(['employeeAuth'])->group(function(){
         'getData'
     ])->name('getData');
 
+    // দিন ক্লোজ ও রিওপেন
+    Route::post('/day-close',[
+        CalculasReportController::class,
+        'closeDay'
+    ])->name('dayClose');
+
+    Route::post('/day-close/reopen',[
+        CalculasReportController::class,
+        'reopenDay'
+    ])->name('dayReopen');
+
     Route::get('/debit-credit',[
         CalculasController::class,
         'debitCredit'
@@ -124,7 +157,7 @@ Route::middleware(['employeeAuth'])->group(function(){
         'editDCdata'
     ])->name('editDCdata');
 
-    Route::get('/delDCdata/{id}',[
+    Route::post('/delDCdata/{id}',[
         DebitCreditController::class,
         'delDCdata'
     ])->name('delDCdata');
@@ -160,52 +193,60 @@ Route::middleware(['employeeAuth'])->group(function(){
         'acUpdate'
     ])->name('acUpdate');
 
-    Route::get('/account/del/{id}',[
+    Route::post('/account/del/{id}',[
         FrontController::class,
         'acDelete'
     ])->name('acDelete');
 
+    // অ্যাকাউন্টের ফর্ম ও ফর্ম রেজিস্টার
+    Route::get('/account/{id}/forms', [AccountFormController::class, 'hub'])->whereNumber('id')->name('accountForms');
+    Route::get('/account/{id}/forms/{type}', [AccountFormController::class, 'fill'])->whereNumber('id')->whereIn('type', ['atm_new', 'atm_replace', 'cheque', 'dormant'])->name('accountFormFill');
+    Route::post('/account/{id}/forms/{type}', [AccountFormController::class, 'store'])->whereNumber('id')->whereIn('type', ['atm_new', 'atm_replace', 'cheque', 'dormant'])->name('accountFormStore');
+    Route::get('/forms/register', [AccountFormController::class, 'register'])->name('accountFormRegister');
+    Route::get('/forms/{form}/print', [AccountFormController::class, 'print'])->whereNumber('form')->name('accountFormPrint');
+    Route::post('/forms/{form}/status', [AccountFormController::class, 'status'])->whereNumber('form')->name('accountFormStatus');
+
+    // ডিপিএস
+    Route::get('/dps', [DpsController::class, 'index'])->name('dpsList');
+    Route::get('/dps/create', [DpsController::class, 'create'])->name('dpsCreate');
+    Route::post('/dps/save', [DpsController::class, 'store'])->name('dpsStore');
+    Route::post('/dps/update', [DpsController::class, 'update'])->name('dpsUpdate');
+    Route::get('/dps/maturity', [DpsController::class, 'maturity'])->name('dpsMaturity');
+    Route::get('/dps/{id}', [DpsController::class, 'show'])->whereNumber('id')->name('dpsShow');
+    Route::get('/dps/{id}/edit', [DpsController::class, 'edit'])->whereNumber('id')->name('dpsEdit');
+    Route::post('/dps/{id}/close', [DpsController::class, 'close'])->whereNumber('id')->name('dpsClose');
+    Route::post('/dps/{id}/reopen', [DpsController::class, 'reopen'])->whereNumber('id')->name('dpsReopen');
+    Route::post('/dps/{id}/delete', [DpsController::class, 'destroy'])->whereNumber('id')->name('dpsDelete');
+
     Route::get('/server/user/profile/',[
-        CalculasController::class,
-        'userProfile'
+        ProfileController::class,
+        'show'
     ])->name('userProfile');
 
     Route::get('/server/user/password/change/',[
-        CalculasController::class,
-        'changeUserPass'
+        ProfileController::class,
+        'passwordForm'
     ])->name('changeUserPass');
 
     Route::post('/server/user/profile/save/',[
-        CalculasController::class,
-        'updateEmployeeProfile'
+        ProfileController::class,
+        'save'
     ])->name('updateEmployeeProfile');
 
     Route::post('/server/user/password/save/',[
-        CalculasController::class,
-        'updatePassword'
+        ProfileController::class,
+        'savePassword'
     ])->name('updatePassword');
 });
 
 Route::middleware(['employeeAdmin'])->group(function(){
-    Route::get('/employee/list',[
-        CalculasController::class,
-        'bankEmployee'
-    ])->name('bankEmployee');
-
-    Route::post('/register/employee',[
-        CalculasController::class,
-        'employeeRegister'
-    ])->name('employeeRegister');
-
-    Route::get('/employee/edit/{id}',[
-        FrontController::class,
-        'editEmployee'
-    ])->name('editEmployee');
-
-    Route::get('/employee/del/{id}',[
-        FrontController::class,
-        'delEmployee'
-    ])->name('delEmployee');
+    // অ্যাডমিন ইউজার
+    Route::get('/employee/list', [AdminUserController::class, 'index'])->name('bankEmployee');
+    Route::get('/employee/create', [AdminUserController::class, 'create'])->name('employeeCreateForm');
+    Route::post('/register/employee', [AdminUserController::class, 'save'])->name('employeeRegister');
+    Route::get('/employee/edit/{id}', [AdminUserController::class, 'edit'])->whereNumber('id')->name('editEmployee');
+    Route::post('/employee/toggle/{id}', [AdminUserController::class, 'toggle'])->whereNumber('id')->name('employeeToggle');
+    Route::post('/employee/reset-password/{id}', [AdminUserController::class, 'resetPassword'])->whereNumber('id')->name('employeeResetPass');
 
     // server configuration routes
     Route::get('/server/configuration/',[
@@ -213,17 +254,17 @@ Route::middleware(['employeeAdmin'])->group(function(){
         'serverConfig'
     ])->name('serverConfig');
 
-    Route::get('/server/bankLogo/del/{id}',[
+    Route::post('/server/bankLogo/del/{id}',[
         ServerConfiguration::class,
         'delBankLogo'
     ])->name('delBankLogo');
 
-    Route::get('/server/secondLogo/del/{id}',[
+    Route::post('/server/secondLogo/del/{id}',[
         ServerConfiguration::class,
         'delSecondLogo'
     ])->name('delSecondLogo');
 
-    Route::get('/server/thirdLogo/del/{id}',[
+    Route::post('/server/thirdLogo/del/{id}',[
         ServerConfiguration::class,
         'delThirdLogo'
     ])->name('delThirdLogo');
@@ -248,84 +289,49 @@ Route::middleware(['employeeAdmin'])->group(function(){
         'saveThirdLogo'
     ])->name('saveThirdLogo');
 
-    Route::get('/server/employee',[
-        CalculasViewController::class,
-        'bankEmployee'
-    ])->name('employeeList');
+    Route::get('/server/employee', [AdminUserController::class, 'index'])->name('employeeList');
+    Route::post('/server/employee/create', [AdminUserController::class, 'save'])->name('createEmployee');
 
-    Route::post('/server/employee/create',[
-        CalculasController::class,
-        'employeeRegister'
-    ])->name('createEmployee');
+    // দৈনিক খরচ (আলাদা খাতা)
+    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenseList');
+    Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenseCreate');
+    Route::get('/expenses/edit/{id}', [ExpenseController::class, 'edit'])->whereNumber('id')->name('expenseEdit');
+    Route::post('/expenses/save', [ExpenseController::class, 'save'])->name('expenseSave');
+    Route::post('/expenses/delete/{id}', [ExpenseController::class, 'destroy'])->whereNumber('id')->name('expenseDelete');
+    Route::get('/expenses/categories', [ExpenseController::class, 'categories'])->name('expenseCategories');
+    Route::post('/expenses/categories/save', [ExpenseController::class, 'saveCategory'])->name('expenseCategorySave');
+    Route::post('/expenses/categories/toggle/{id}', [ExpenseController::class, 'toggleCategory'])->whereNumber('id')->name('expenseCategoryToggle');
+    Route::get('/expenses/report', [ExpenseController::class, 'report'])->name('expenseReport');
+    Route::get('/expenses/csv', [ExpenseController::class, 'csv'])->name('expenseCsv');
 
-    // employee system and payroll routes
-    Route::get('/hr/employees', [
-        EmployeePayrollController::class,
+    // কর্মী, হাজিরা ও বেতন
+    Route::get('/hr/employees', [HrStaffController::class, 'index'])->name('hrEmployeeIndex');
+    Route::get('/hr/employees/create', [HrStaffController::class, 'create'])->name('hrEmployeeCreate');
+    Route::get('/hr/employees/edit/{id}', [HrStaffController::class, 'edit'])->name('hrEmployeeEdit');
+    Route::post('/hr/employees/save', [HrStaffController::class, 'save'])->name('hrEmployeeSave');
+    Route::post('/hr/employees/delete/{id}', [EmployeePayrollController::class, 'deleteEmployee'])->name('hrEmployeeDelete');
+    Route::post('/hr/employees/device-reset/{id}', [EmployeePayrollController::class, 'resetEmployeeDeviceBinding'])->name('hrEmployeeDeviceReset');
+    Route::get('/hr/employees/id-card/{id}', [HrPrintController::class, 'idCard'])->name('hrEmployeeIdCardPreview');
+
+    Route::get('/hr/attendance', [HrAttendanceController::class, 'day'])->name('hrAttendanceDay');
+    Route::post('/hr/attendance/day', [HrAttendanceController::class, 'saveDay'])->name('hrAttendanceDaySave');
+    Route::get('/hr/attendance/month', [HrAttendanceController::class, 'month'])->name('hrAttendanceMonth');
+
+    Route::get('/hr/payroll', [HrPayrollController::class, 'index'])->name('hrPayroll');
+    Route::get('/hr/payroll/print', [HrPayrollController::class, 'print'])->name('hrPayrollPrint');
+    Route::post('/hr/payroll/generate', [HrPayrollController::class, 'generate'])->name('hrPayrollGenerate');
+    Route::post('/hr/payroll/save', [HrPayrollController::class, 'save'])->name('hrPayrollSave');
+    Route::post('/hr/payroll/reopen/{id}', [HrPayrollController::class, 'reopen'])->name('hrPayrollReopen');
+    Route::post('/hr/payroll/delete/{id}', [EmployeePayrollController::class, 'deletePayroll'])->name('hrPayrollDelete');
+
+    Route::get('/hr/payroll/slip/{id}', [HrPrintController::class, 'slip'])->name('hrPayrollSlip');
+});
+
+// অডিট লগ — শুধু সুপার অ্যাডমিন
+Route::middleware(['superAdmin'])->group(function () {
+    Route::get('/audit-log', [
+        AuditLogController::class,
         'index'
-    ])->name('hrEmployeeIndex');
-
-    Route::get('/hr/employees/edit/{id}', [
-        EmployeePayrollController::class,
-        'edit'
-    ])->name('hrEmployeeEdit');
-
-    Route::post('/hr/employees/save', [
-        EmployeePayrollController::class,
-        'saveEmployee'
-    ])->name('hrEmployeeSave');
-
-    Route::get('/hr/employees/delete/{id}', [
-        EmployeePayrollController::class,
-        'deleteEmployee'
-    ])->name('hrEmployeeDelete');
-
-    Route::post('/hr/employees/device-reset/{id}', [
-        EmployeePayrollController::class,
-        'resetEmployeeDeviceBinding'
-    ])->name('hrEmployeeDeviceReset');
-
-    Route::get('/hr/employees/id-card/{id}', [
-        EmployeePayrollController::class,
-        'employeeIdCard'
-    ])->name('hrEmployeeIdCardPreview');
-
-    Route::get('/hr/employees/id-card/pdf/{id}', [
-        EmployeePayrollController::class,
-        'downloadEmployeeIdCardPdf'
-    ])->name('hrEmployeeIdCardPdf');
-
-    Route::post('/hr/payroll/save', [
-        EmployeePayrollController::class,
-        'savePayroll'
-    ])->name('hrPayrollSave');
-
-    Route::get('/hr/payroll/pdf/{id}', [
-        EmployeePayrollController::class,
-        'downloadPayrollPdf'
-    ])->name('hrPayrollPdf');
-
-    Route::get('/hr/payroll/delete/{id}', [
-        EmployeePayrollController::class,
-        'deletePayroll'
-    ])->name('hrPayrollDelete');
-
-    Route::post('/hr/attendance/save', [
-        EmployeePayrollController::class,
-        'saveAttendance'
-    ])->name('hrAttendanceSave');
-
-    Route::get('/hr/attendance/edit/{id}', [
-        EmployeePayrollController::class,
-        'editAttendance'
-    ])->name('hrAttendanceEdit');
-
-    Route::get('/hr/attendance/delete/{id}', [
-        EmployeePayrollController::class,
-        'deleteAttendance'
-    ])->name('hrAttendanceDelete');
-
-    Route::get('/hr/payroll/slip/{id}', [
-        EmployeePayrollController::class,
-        'payrollSlip'
-    ])->name('hrPayrollSlip');
+    ])->name('auditLog');
+    Route::get('/audit-log/csv', [AuditLogController::class, 'csv'])->name('auditLogCsv');
 });

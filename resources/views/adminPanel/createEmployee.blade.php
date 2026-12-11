@@ -156,7 +156,7 @@
                                                 <span class="badge bg-light text-muted">Current</span>
                                             @else
                                                 <a href="{{ route('editEmployee',['id'=>$d->id]) }}" class="btn btn-sm btn-success text-white" title="Edit Employee"><i class="fa-solid fa-file-pen"></i></a>
-                                                <a href="{{ route('delEmployee',['id'=>$d->id]) }}" onclick="return confirm('Are you sure you want to delete this employee?')" class="btn btn-sm btn-danger text-white" title="Delete Employee"><i class="fa-solid fa-trash"></i></a>
+                                                <a data-method="post" href="{{ route('delEmployee',['id'=>$d->id]) }}" onclick="return confirm('Are you sure you want to delete this employee?')" class="btn btn-sm btn-danger text-white" title="Delete Employee"><i class="fa-solid fa-trash"></i></a>
                                             @endif
                                         </td>
                                     </tr>

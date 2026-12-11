@@ -1,6 +1,7 @@
 @extends('adminPanel.include')
 @section('calculasTitle') Payroll Slip @endsection
 
+@push('styles')
 <style>
     @page {
         size: A4 portrait;
@@ -193,6 +194,7 @@
         }
     }
 </style>
+@endpush
 
 @section('calculasBody')
 <div class="page-header noprint">
@@ -202,7 +204,7 @@
         <p class="page-copy">Monthly payroll statement for employee compensation records.</p>
     </div>
     <div class="action-toolbar">
-        <a href="{{ route('hrEmployeeIndex', ['month' => $payroll->payroll_month]) }}" class="btn btn-outline-secondary">
+        <a href="{{ route('hrPayroll', ['month' => $payroll->payroll_month]) }}" class="btn btn-outline-secondary">
             <i class="fa-solid fa-arrow-left"></i> Back
         </a>
         <a href="{{ route('hrPayrollPdf', ['id' => $payroll->id]) }}" class="btn btn-outline-danger">

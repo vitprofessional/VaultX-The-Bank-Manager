@@ -393,7 +393,7 @@
                                                 </button>
                                             </form>
                                         @endif
-                                        <a href="{{ route('hrEmployeeDelete', ['id' => $emp->id]) }}" onclick="return confirm('Delete this employee profile? All payroll records of this employee will be removed.');" class="btn btn-sm btn-danger" title="Delete Employee">
+                                        <a data-method="post" href="{{ route('hrEmployeeDelete', ['id' => $emp->id]) }}" onclick="return confirm('Delete this employee profile? All payroll records of this employee will be removed.');" class="btn btn-sm btn-danger" title="Delete Employee">
                                             <i class="fa-solid fa-trash"></i>
                                         </a>
                                     </td>
@@ -460,7 +460,7 @@
                                         <a href="{{ route('hrPayrollSlip', ['id' => $payroll->id]) }}" class="btn btn-sm btn-primary" title="View Payslip">
                                             <i class="fa-solid fa-file-invoice"></i>
                                         </a>
-                                        <a href="{{ route('hrPayrollDelete', ['id' => $payroll->id]) }}" onclick="return confirm('Delete this payroll entry?');" class="btn btn-sm btn-danger" title="Delete Payroll">
+                                        <a data-method="post" href="{{ route('hrPayrollDelete', ['id' => $payroll->id]) }}" onclick="return confirm('Delete this payroll entry?');" class="btn btn-sm btn-danger" title="Delete Payroll">
                                             <i class="fa-solid fa-trash"></i>
                                         </a>
                                     </td>
@@ -518,7 +518,7 @@
                                         <a href="{{ route('hrAttendanceEdit', ['id' => $attendance->id, 'month' => $selectedMonth]) }}" class="btn btn-sm btn-success text-white" title="Edit Attendance">
                                             <i class="fa-solid fa-file-pen"></i>
                                         </a>
-                                        <a href="{{ route('hrAttendanceDelete', ['id' => $attendance->id]) }}" onclick="return confirm('Delete this attendance record?');" class="btn btn-sm btn-danger" title="Delete Attendance">
+                                        <a data-method="post" href="{{ route('hrAttendanceDelete', ['id' => $attendance->id]) }}" onclick="return confirm('Delete this attendance record?');" class="btn btn-sm btn-danger" title="Delete Attendance">
                                             <i class="fa-solid fa-trash"></i>
                                         </a>
                                     </td>

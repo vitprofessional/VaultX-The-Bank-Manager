@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // আগে থেকেই থাকলে আবার তৈরি করার চেষ্টা না করা (লোকাল/সার্ভার ডাটাবেস অমিল হলে)
+        if (Schema::hasColumn('payrolls', 'present_days')) {
+            return;
+        }
+
         Schema::table('payrolls', function (Blueprint $table) {
             $table->unsignedInteger('present_days')->default(0)->after('staff_employee_id');
             $table->unsignedInteger('late_days')->default(0)->after('present_days');

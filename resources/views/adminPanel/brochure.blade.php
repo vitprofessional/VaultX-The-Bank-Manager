@@ -1,6 +1,7 @@
 @extends('adminPanel.include')
 @section('calculasTitle') Project Brochure @endsection
 
+@push('styles')
 <style>
     .brochure-hero {
         position: relative;
@@ -149,6 +150,7 @@
         }
     }
 </style>
+@endpush
 
 @section('calculasBody')
 <div class="page-header noprint">

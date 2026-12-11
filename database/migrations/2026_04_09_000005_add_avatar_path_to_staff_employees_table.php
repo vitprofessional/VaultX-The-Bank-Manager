@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // আগে থেকেই থাকলে আবার তৈরি করার চেষ্টা না করা (লোকাল/সার্ভার ডাটাবেস অমিল হলে)
+        if (Schema::hasColumn('staff_employees', 'avatar_path')) {
+            return;
+        }
+
         Schema::table('staff_employees', function (Blueprint $table) {
             $table->string('avatar_path')->nullable()->after('status');
         });

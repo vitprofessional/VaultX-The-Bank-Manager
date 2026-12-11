@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // আগে থেকেই থাকলে আবার তৈরি করার চেষ্টা না করা (লোকাল/সার্ভার ডাটাবেস অমিল হলে)
+        if (Schema::hasTable('server_configs')) {
+            return;
+        }
+
         Schema::create('server_configs', function (Blueprint $table) {
             $table->id();
             $table->string('business_name')->nullable();

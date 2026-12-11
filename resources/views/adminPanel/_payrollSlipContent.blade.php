@@ -28,10 +28,9 @@
                 <div class="slip-kv"><span>Basic Salary</span><strong>{{ number_format((float) $payroll->basic_salary, 2) }}</strong></div>
                 <div class="slip-kv"><span>Allowance</span><strong>{{ number_format((float) $payroll->allowance, 2) }}</strong></div>
                 <div class="slip-kv"><span>Bonus</span><strong>{{ number_format((float) $payroll->bonus, 2) }}</strong></div>
-                <div class="slip-kv"><span>Overtime</span><strong>{{ number_format((float) $payroll->overtime, 2) }}</strong></div>
-                <div class="slip-kv"><span>Tax</span><strong>{{ number_format((float) $payroll->tax, 2) }}</strong></div>
-                <div class="slip-kv"><span>Total Deductions</span><strong>{{ number_format((float) ($payroll->tax + $payroll->deduction + $payroll->loan + $payroll->other_deduction), 2) }}</strong></div>
-                <div class="slip-kv"><span>Attendance Deduction</span><strong>{{ number_format((float) $payroll->attendance_deduction, 2) }}</strong></div>
+                <div class="slip-kv"><span>Advance / Loan Repaid</span><strong>{{ number_format((float) $payroll->loan, 2) }}</strong></div>
+                <div class="slip-kv"><span>Other Deductions</span><strong>{{ number_format((float) $payroll->other_deduction, 2) }}</strong></div>
+                <div class="slip-kv"><span>Attendance Deduction{{ ($payroll->attendance_cut_mode ?? '') === 'waive' ? ' (waived)' : '' }}</span><strong>{{ number_format((float) $payroll->attendance_deduction, 2) }}</strong></div>
                 <div class="slip-kv"><span>Net Salary</span><strong>{{ number_format((float) $payroll->net_salary, 2) }}</strong></div>
             </div>
         </div>
@@ -42,10 +41,6 @@
             <div class="slip-summary-box"><strong>{{ (int) $payroll->absent_days }}</strong><span>Absent</span></div>
             <div class="slip-summary-box"><strong>{{ (int) $payroll->leave_days }}</strong><span>Leave</span></div>
         </div>
-
-        @if(!empty($payroll->salary_preset_source))
-            <div class="slip-note mt-3">Salary preset source: {{ $payroll->salary_preset_source }}</div>
-        @endif
 
         @if(!empty($payroll->note))
             <div class="mt-3">

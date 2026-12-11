@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // আগে থেকেই থাকলে আবার তৈরি করার চেষ্টা না করা (লোকাল/সার্ভার ডাটাবেস অমিল হলে)
+        if (Schema::hasColumn('staff_employees', 'can_login')) {
+            return;
+        }
+
         Schema::table('staff_employees', function (Blueprint $table) {
             $table->boolean('can_login')->default(false)->after('avatar_path');
             $table->boolean('attendance_access')->default(false)->after('can_login');
