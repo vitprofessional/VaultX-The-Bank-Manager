@@ -38,6 +38,14 @@ class ModuleRegistry
                 ],
             ],
             [
+                'slug' => 'service-desk', 'label' => 'সেবা আবেদন ও রেমিট্যান্স', 'icon' => 'fa-paper-plane', 'palette' => 'teacher',
+                'description' => 'গ্রাহকের সেবা আবেদন ফর্ম ও রেমিট্যান্স পেমেন্ট ফর্ম — ভরুন, প্রিন্ট করুন, রেজিস্টারে হিসাব রাখুন।',
+                'items' => [
+                    ['label' => 'সেবা আবেদন ও রেমিট্যান্স', 'hint' => 'Service Desk', 'route' => 'serviceDesk', 'icon' => 'fa-paper-plane', 'palette' => 'teacher', 'roles' => self::ALL, 'active' => ['serviceDesk', 'serviceRequestForm', 'serviceRequestPrint', 'remittanceForm', 'remittancePrint']],
+                    ['label' => 'আবেদন ও রেমিট্যান্স রেজিস্টার', 'hint' => 'Register', 'route' => 'serviceDeskRegister', 'icon' => 'fa-clipboard-list', 'palette' => 'finance', 'roles' => self::ADMINS, 'active' => ['serviceDeskRegister']],
+                ],
+            ],
+            [
                 'slug' => 'reports', 'label' => 'রিপোর্ট ও দিন ক্লোজ', 'icon' => 'fa-chart-column', 'palette' => 'result',
                 'description' => 'তারিখ ধরে দিনের হিসাবের রিপোর্ট, প্রিন্ট এবং দিন ক্লোজ / রিওপেন।',
                 'items' => [
@@ -150,7 +158,7 @@ class ModuleRegistry
      */
     public static function quickAccess(): array
     {
-        $wanted = ['cashBook', 'debitCredit', 'generateReport', 'accountCreation', 'acList', 'dpsList', 'hrEmployeeIndex', 'expenseList', 'bankEmployee', 'auditLog'];
+        $wanted = ['cashBook', 'debitCredit', 'generateReport', 'accountCreation', 'acList', 'dpsList', 'hrEmployeeIndex', 'expenseList', 'serviceDesk', 'bankEmployee', 'auditLog'];
         $items = [];
 
         foreach (self::modules() as $module) {

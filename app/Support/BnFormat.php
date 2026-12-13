@@ -101,6 +101,45 @@ class BnFormat
         return '৳ ' . self::digits(self::amount($amount));
     }
 
+    /** ইংরেজিতে টাকার কথা: 73000 → "Seventy Three Thousand Taka Only" */
+    public static function wordsEn($amount): string
+    {
+        $total = (int) round(((float) $amount) * 100);
+        $taka = intdiv($total, 100);
+        $paisa = $total % 100;
+        $ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+        $tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+        $below100 = fn (int $n) => $n < 20 ? $ones[$n] : trim($tens[intdiv($n, 10)] . ' ' . $ones[$n % 10]);
+        $below1000 = function (int $n) use ($ones, $below100) {
+            $out = [];
+            if ($n >= 100) {
+                $out[] = $ones[intdiv($n, 100)] . ' Hundred';
+                $n %= 100;
+            }
+            if ($n > 0) {
+                $out[] = $below100($n);
+            }
+
+            return implode(' ', $out);
+        };
+        $parts = [];
+        foreach ([[10000000, 'Crore'], [100000, 'Lakh'], [1000, 'Thousand']] as [$unit, $label]) {
+            if ($taka >= $unit) {
+                $parts[] = $below1000(intdiv($taka, $unit)) . ' ' . $label;
+                $taka %= $unit;
+            }
+        }
+        if ($taka > 0) {
+            $parts[] = $below1000($taka);
+        }
+        $text = $parts ? implode(' ', $parts) . ' Taka' : 'Zero Taka';
+        if ($paisa > 0) {
+            $text .= ' ' . $below100($paisa) . ' Paisa';
+        }
+
+        return $text . ' Only';
+    }
+
     private const WORDS = ['শূন্য','এক','দুই','তিন','চার','পাঁচ','ছয়','সাত','আট','নয়','দশ','এগারো','বারো','তেরো','চৌদ্দ','পনেরো','ষোলো','সতেরো','আঠারো','উনিশ','বিশ','একুশ','বাইশ','তেইশ','চব্বিশ','পঁচিশ','ছাব্বিশ','সাতাশ','আটাশ','ঊনত্রিশ','ত্রিশ','একত্রিশ','বত্রিশ','তেত্রিশ','চৌত্রিশ','পঁয়ত্রিশ','ছত্রিশ','সাঁইত্রিশ','আটত্রিশ','ঊনচল্লিশ','চল্লিশ','একচল্লিশ','বিয়াল্লিশ','তেতাল্লিশ','চুয়াল্লিশ','পঁয়তাল্লিশ','ছেচল্লিশ','সাতচল্লিশ','আটচল্লিশ','ঊনপঞ্চাশ','পঞ্চাশ','একান্ন','বায়ান্ন','তিপ্পান্ন','চুয়ান্ন','পঞ্চান্ন','ছাপ্পান্ন','সাতান্ন','আটান্ন','ঊনষাট','ষাট','একষট্টি','বাষট্টি','তেষট্টি','চৌষট্টি','পঁয়ষট্টি','ছেষট্টি','সাতষট্টি','আটষট্টি','ঊনসত্তর','সত্তর','একাত্তর','বাহাত্তর','তিয়াত্তর','চুয়াত্তর','পঁচাত্তর','ছিয়াত্তর','সাতাত্তর','আটাত্তর','ঊনআশি','আশি','একাশি','বিরাশি','তিরাশি','চুরাশি','পঁচাশি','ছিয়াশি','সাতাশি','অষ্টাশি','ঊননব্বই','নব্বই','একানব্বই','বিরানব্বই','তিরানব্বই','চুরানব্বই','পঁচানব্বই','ছিয়ানব্বই','সাতানব্বই','আটানব্বই','নিরানব্বই'];
 
     private static function wordsBelowThousand(int $n): string

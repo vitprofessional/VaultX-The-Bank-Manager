@@ -19,6 +19,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\ServiceDeskController;
 use App\Http\Controllers\DashboardController;
 
 /*
@@ -85,6 +86,17 @@ Route::middleware(['staffEmployee'])->group(function () {
 
 
 Route::middleware(['employeeAuth'])->group(function(){
+    // সেবা আবেদন ও রেমিট্যান্স — ফর্ম ভরা ও প্রিন্ট সব রোল
+    Route::get('/service-desk', [ServiceDeskController::class, 'hub'])->name('serviceDesk');
+    Route::get('/service-desk/accounts', [ServiceDeskController::class, 'accountSearch'])->name('serviceDeskAccounts');
+    Route::get('/service-desk/words', [ServiceDeskController::class, 'words'])->name('serviceDeskWords');
+    Route::get('/service-desk/service/new', [ServiceDeskController::class, 'serviceForm'])->name('serviceRequestForm');
+    Route::post('/service-desk/service', [ServiceDeskController::class, 'serviceStore'])->name('serviceRequestStore');
+    Route::get('/service-desk/service/{id}/print', [ServiceDeskController::class, 'servicePrint'])->whereNumber('id')->name('serviceRequestPrint');
+    Route::get('/service-desk/remittance/new', [ServiceDeskController::class, 'remitForm'])->name('remittanceForm');
+    Route::post('/service-desk/remittance', [ServiceDeskController::class, 'remitStore'])->name('remittanceStore');
+    Route::get('/service-desk/remittance/{id}/print', [ServiceDeskController::class, 'remitPrint'])->whereNumber('id')->name('remittancePrint');
+
     // আইকন-ভিত্তিক হোম ড্যাশবোর্ড ও মডিউল পেজ
     Route::get('/home',[
         DashboardController::class,
@@ -240,6 +252,12 @@ Route::middleware(['employeeAuth'])->group(function(){
 });
 
 Route::middleware(['employeeAdmin'])->group(function(){
+    // সেবা আবেদন ও রেমিট্যান্স — রেজিস্টার ও অবস্থা বদল
+    Route::get('/service-desk/register', [ServiceDeskController::class, 'register'])->name('serviceDeskRegister');
+    Route::get('/service-desk/register/csv', [ServiceDeskController::class, 'csv'])->name('serviceDeskCsv');
+    Route::post('/service-desk/service/{id}/status', [ServiceDeskController::class, 'serviceStatus'])->whereNumber('id')->name('serviceRequestStatus');
+    Route::post('/service-desk/remittance/{id}/status', [ServiceDeskController::class, 'remitStatus'])->whereNumber('id')->name('remittanceStatus');
+
     // অ্যাডমিন ইউজার
     Route::get('/employee/list', [AdminUserController::class, 'index'])->name('bankEmployee');
     Route::get('/employee/create', [AdminUserController::class, 'create'])->name('employeeCreateForm');

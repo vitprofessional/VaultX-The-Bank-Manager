@@ -51,6 +51,10 @@ class AuditLabels
         'expense.create' => 'খরচ যোগ',
         'expense.update' => 'খরচ সংশোধন',
         'expense.delete' => 'খরচ বাতিল',
+        'service_request.create' => 'সেবা আবেদন তৈরি',
+        'service_request.status' => 'সেবা আবেদনের অবস্থা বদল',
+        'remittance.create' => 'রেমিট্যান্স ফর্ম তৈরি',
+        'remittance.status' => 'রেমিট্যান্সের অবস্থা বদল',
         'expense_category.create' => 'খরচের খাত যোগ',
         'expense_category.update' => 'খরচের খাতের নাম বদল',
         'expense_category.activate' => 'খরচের খাত চালু',
@@ -68,6 +72,8 @@ class AuditLabels
         'day' => ['দিন ক্লোজ', 'finance'],
         'account' => ['অ্যাকাউন্ট', 'student'],
         'account_form' => ['অ্যাকাউন্ট ফর্ম', 'student'],
+        'service_request' => ['সেবা আবেদন', 'teacher'],
+        'remittance' => ['রেমিট্যান্স', 'teacher'],
         'dps' => ['ডিপিএস', 'warn'],
         'staff' => ['কর্মী ও বেতন', 'staff'],
         'attendance' => ['কর্মী ও বেতন', 'staff'],
@@ -88,6 +94,7 @@ class AuditLabels
         'hr' => ['কর্মী ও বেতন', ['staff', 'attendance', 'payroll']],
         'admin' => ['অ্যাডমিন ইউজার', ['employee']],
         'expense' => ['দৈনিক খরচ', ['expense', 'expense_category']],
+        'service-desk' => ['সেবা আবেদন ও রেমিট্যান্স', ['service_request', 'remittance']],
         'config' => ['সেটিংস', ['config']],
     ];
 
