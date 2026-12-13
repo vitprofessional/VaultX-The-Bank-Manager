@@ -42,7 +42,7 @@ class ModuleRegistry
                 'description' => 'গ্রাহকের সেবা আবেদন ফর্ম ও রেমিট্যান্স পেমেন্ট ফর্ম — ভরুন, প্রিন্ট করুন, রেজিস্টারে হিসাব রাখুন।',
                 'items' => [
                     ['label' => 'সেবা আবেদন ও রেমিট্যান্স', 'hint' => 'Service Desk', 'route' => 'serviceDesk', 'icon' => 'fa-paper-plane', 'palette' => 'teacher', 'roles' => self::ALL, 'active' => ['serviceDesk', 'serviceRequestForm', 'serviceRequestPrint', 'remittanceForm', 'remittancePrint']],
-                    ['label' => 'আবেদন ও রেমিট্যান্স রেজিস্টার', 'hint' => 'Register', 'route' => 'serviceDeskRegister', 'icon' => 'fa-clipboard-list', 'palette' => 'finance', 'roles' => self::ADMINS, 'active' => ['serviceDeskRegister']],
+                    ['label' => 'আবেদন ও রেমিট্যান্স রেজিস্টার', 'hint' => 'Register', 'route' => 'serviceDeskRegister', 'icon' => 'fa-clipboard-list', 'palette' => 'finance', 'roles' => self::ALL, 'active' => ['serviceDeskRegister']],
                 ],
             ],
             [

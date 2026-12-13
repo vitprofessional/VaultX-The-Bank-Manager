@@ -82,11 +82,14 @@ class DeskTest extends TestCase
         }
     }
 
-    public function test_cashier_cannot_reach_register_status_or_csv(): void
+    public function test_cashier_can_view_register_but_not_change_or_export(): void
     {
         $this->as($this->manager)->post('/service-desk/remittance', $this->remitData())->assertRedirect();
         $r = Remittance::first();
-        $this->as($this->cashier)->get('/service-desk/register')->assertRedirect();
+        $this->as($this->cashier)->get('/service-desk/register')->assertOk()->assertSee('Md Karim')->assertDontSee('1990123456789')->assertDontSee('PIN998877')->assertDontSee('/status');
+        $this->as($this->cashier)->get('/service-desk/register?tab=service')->assertOk();
+        $this->as($this->cashier)->get('/service-desk/register?q=1990123456789')->assertOk()->assertDontSee('Md Karim');
+        $this->as($this->manager)->get('/service-desk/register')->assertSee('1990123456789');
         $this->as($this->cashier)->get('/service-desk/register/csv')->assertRedirect();
         $this->as($this->cashier)->post('/service-desk/remittance/' . $r->id . '/status', ['action' => 'paid'])->assertRedirect();
         $this->assertSame('printed', $r->fresh()->status);

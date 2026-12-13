@@ -89,6 +89,7 @@ Route::middleware(['employeeAuth'])->group(function(){
     // সেবা আবেদন ও রেমিট্যান্স — ফর্ম ভরা ও প্রিন্ট সব রোল
     Route::get('/service-desk', [ServiceDeskController::class, 'hub'])->name('serviceDesk');
     Route::get('/service-desk/accounts', [ServiceDeskController::class, 'accountSearch'])->name('serviceDeskAccounts');
+    Route::get('/service-desk/register', [ServiceDeskController::class, 'register'])->name('serviceDeskRegister');
     Route::get('/service-desk/words', [ServiceDeskController::class, 'words'])->name('serviceDeskWords');
     Route::get('/service-desk/service/new', [ServiceDeskController::class, 'serviceForm'])->name('serviceRequestForm');
     Route::post('/service-desk/service', [ServiceDeskController::class, 'serviceStore'])->name('serviceRequestStore');
@@ -253,7 +254,6 @@ Route::middleware(['employeeAuth'])->group(function(){
 
 Route::middleware(['employeeAdmin'])->group(function(){
     // সেবা আবেদন ও রেমিট্যান্স — রেজিস্টার ও অবস্থা বদল
-    Route::get('/service-desk/register', [ServiceDeskController::class, 'register'])->name('serviceDeskRegister');
     Route::get('/service-desk/register/csv', [ServiceDeskController::class, 'csv'])->name('serviceDeskCsv');
     Route::post('/service-desk/service/{id}/status', [ServiceDeskController::class, 'serviceStatus'])->whereNumber('id')->name('serviceRequestStatus');
     Route::post('/service-desk/remittance/{id}/status', [ServiceDeskController::class, 'remitStatus'])->whereNumber('id')->name('remittanceStatus');

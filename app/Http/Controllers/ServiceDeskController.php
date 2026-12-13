@@ -354,7 +354,13 @@ class ServiceDeskController extends Controller
         }
         if (filled($s = trim((string) $request->query('q')))) {
             $like = $this->like($s);
-            $q->where(fn ($w) => $w->where('receiver_name', 'like', $like)->orWhere('reference_no', 'like', $like)->orWhere('receiver_mobile', 'like', $like)->orWhere('id_number', 'like', $like)->orWhere('sender_name', 'like', $like));
+            $isAdmin = $this->isAdmin();
+            $q->where(function ($w) use ($like, $isAdmin) {
+                $w->where('receiver_name', 'like', $like)->orWhere('receiver_mobile', 'like', $like)->orWhere('sender_name', 'like', $like);
+                if ($isAdmin) { // আইডি ও রেফারেন্স দিয়ে খোঁজা শুধু অ্যাডমিন/ম্যানেজার
+                    $w->orWhere('reference_no', 'like', $like)->orWhere('id_number', 'like', $like);
+                }
+            });
         }
 
         return $q;
@@ -393,12 +399,15 @@ class ServiceDeskController extends Controller
 
         return view('adminPanel.desk.register', [
             'tab' => $tab, 'from' => $from, 'to' => $to, 'remits' => $remits, 'services' => $services,
-            'remitSum' => (float) $remits->where('status', '!=', 'cancelled')->sum('amount'), 'counts' => $counts,
+            'remitSum' => (float) $remits->where('status', '!=', 'cancelled')->sum('amount'), 'counts' => $counts, 'admin' => $this->isAdmin(),
         ]);
     }
 
     public function csv(Request $request)
     {
+        if (!$this->isAdmin()) {
+            abort(403);
+        }
         if (!$this->ready()) {
             return $this->notReady();
         }

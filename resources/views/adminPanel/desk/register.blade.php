@@ -16,7 +16,7 @@
         <span class="bm-head-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span>
         <div class="bm-head-copy"><h1>রেজিস্টার</h1><p>{{ BnFormat::date($from) }} থেকে {{ BnFormat::date($to) }} · সব রেমিট্যান্স ও সেবা আবেদন</p></div>
         <div class="bm-head-actions">
-            <a class="bm-btn bm-btn-ghost bm-btn-sm" href="{{ route('serviceDeskCsv', array_merge($base, ['tab' => $tab])) }}"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV</a>
+            @if($admin)<a class="bm-btn bm-btn-ghost bm-btn-sm" href="{{ route('serviceDeskCsv', array_merge($base, ['tab' => $tab])) }}"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV</a>@endif
             <a class="bm-btn bm-btn-ghost bm-btn-sm" href="{{ route('serviceDesk') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> হাব</a>
         </div>
     </header>
@@ -55,13 +55,13 @@
                     <tr>
                         <td class="text-nowrap">{{ BnFormat::dayMonth($r->form_date) }}</td>
                         <td><strong>{{ $r->receiver_name }}</strong><br><small class="bm-mono">{{ $r->receiver_mobile }}</small></td>
-                        <td><small>{{ $r->idTypeLabel() }}</small><br><span class="bm-mono">{{ $r->id_number }}</span>@if($r->reference_no)<br><small class="bm-mono">রেফ: {{ $r->reference_no }}</small>@endif</td>
+                        <td>@if($admin)<small>{{ $r->idTypeLabel() }}</small><br><span class="bm-mono">{{ $r->id_number }}</span>@if($r->reference_no)<br><small class="bm-mono">রেফ: {{ $r->reference_no }}</small>@endif @else <small class="bm-help">শুধু ম্যানেজার দেখেন</small> @endif</td>
                         <td>{{ $r->sender_name }}@if($r->sender_country)<br><small>{{ $r->sender_country }}</small>@endif</td>
                         <td class="text-end text-nowrap"><strong>{{ BnFormat::taka($r->amount) }}</strong></td>
                         <td><span class="bm-tag bm-c-{{ $tone[$r->status] ?? 'system' }}">{{ $r->statusLabel() }}</span></td>
                         <td><div class="bm-actions">
                             <a class="bm-icon-btn" href="{{ route('remittancePrint', $r->id) }}" title="আবার প্রিন্ট" aria-label="আবার প্রিন্ট: {{ $r->receiver_name }}"><i class="fa-solid fa-print" aria-hidden="true"></i></a>
-                            @if($r->isOpen())
+                            @if($admin && $r->isOpen())
                                 <form method="POST" action="{{ route('remittanceStatus', $r->id) }}">@csrf<input type="hidden" name="action" value="paid"><button class="bm-icon-btn" title="পরিশোধিত করুন" aria-label="পরিশোধিত করুন: {{ $r->receiver_name }}"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></button></form>
                                 @if($r->status !== 'hold')<form method="POST" action="{{ route('remittanceStatus', $r->id) }}">@csrf<input type="hidden" name="action" value="hold"><button class="bm-icon-btn" title="হোল্ডে রাখুন" aria-label="হোল্ডে রাখুন: {{ $r->receiver_name }}"><i class="fa-solid fa-pause" aria-hidden="true"></i></button></form>@endif
                                 <form method="POST" action="{{ route('remittanceStatus', $r->id) }}" onsubmit="return confirm('এটি বাতিল করবেন?')">@csrf<input type="hidden" name="action" value="cancel"><button class="bm-icon-btn" title="বাতিল" aria-label="বাতিল: {{ $r->receiver_name }}"><i class="fa-solid fa-ban" aria-hidden="true"></i></button></form>
@@ -95,7 +95,7 @@
                             <div class="bm-step-line">@foreach($steps as $k => $l)<span class="{{ $idx !== false && array_search($k, $order, true) <= $idx ? 'on' : 'off' }}">{{ array_search($k, $order, true) <= $idx ? '●' : '○' }} {{ $l }}</span>@if(!$loop->last)<span class="off">→</span>@endif @endforeach</div>@endif</td>
                         <td><div class="bm-actions">
                             <a class="bm-icon-btn" href="{{ route('serviceRequestPrint', $s->id) }}" title="আবার প্রিন্ট" aria-label="আবার প্রিন্ট: {{ $s->customer_name }}"><i class="fa-solid fa-print" aria-hidden="true"></i></a>
-                            @if($s->isOpen())
+                            @if($admin && $s->isOpen())
                                 <form method="POST" action="{{ route('serviceRequestStatus', $s->id) }}">@csrf<input type="hidden" name="action" value="next"><button class="bm-btn bm-btn-ghost bm-btn-sm">{{ $s->status === 'printed' ? 'ব্যাংকে পাঠানো হয়েছে' : 'সম্পন্ন' }}</button></form>
                                 <form method="POST" action="{{ route('serviceRequestStatus', $s->id) }}" onsubmit="return confirm('এটি বাতিল করবেন?')">@csrf<input type="hidden" name="action" value="cancel"><button class="bm-icon-btn" title="বাতিল" aria-label="বাতিল: {{ $s->customer_name }}"><i class="fa-solid fa-ban" aria-hidden="true"></i></button></form>
                             @endif

@@ -18,7 +18,7 @@
         <span class="fp-spacer"></span>
         <button type="button" class="fp-btn fp-btn-primary" onclick="window.print()">প্রিন্ট করুন</button>
         <a class="fp-btn" href="{{ route('serviceRequestForm') }}">আরেকটি আবেদন</a>
-        <a class="fp-btn" href="{{ $admin ? route('serviceDeskRegister', ['tab' => 'service']) : route('serviceDesk') }}">{{ $admin ? 'রেজিস্টার' : 'হাব' }}</a>
+        <a class="fp-btn" href="{{ route('serviceDeskRegister', ['tab' => 'service']) }}">রেজিস্টার</a>
     </div>
     <div class="fp-stage">
     <div class="ds-sheet" style="display:flex;flex-direction:column;font-size:14.5px;line-height:1.5">

@@ -12,9 +12,8 @@
             <h1>সেবা আবেদন ও রেমিট্যান্স</h1>
             <p>গ্রাহকের আবেদন ফর্ম ও রেমিট্যান্স পেমেন্ট ফর্ম — এক জায়গায় ভরুন, প্রিন্ট করুন, হিসাব রাখুন।</p>
         </div>
-        @if($admin)
-            <div class="bm-head-actions"><a class="bm-btn bm-btn-ghost bm-btn-sm" href="{{ route('serviceDeskRegister') }}"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> রেজিস্টার</a></div>
-        @endif
+        <div class="bm-head-actions"><a class="bm-btn bm-btn-ghost bm-btn-sm" href="{{ route('serviceDeskRegister') }}"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> রেজিস্টার</a></div>
+        
     </header>
 
     @if(session()->has('success'))<div class="alert alert-success mb-0"><i class="fa-solid fa-circle-check"></i> <span>{{ session('success') }}</span></div>@endif

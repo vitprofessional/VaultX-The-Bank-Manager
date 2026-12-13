@@ -20,7 +20,7 @@
         <span class="fp-spacer"></span>
         <button type="button" class="fp-btn fp-btn-primary" onclick="window.print()">প্রিন্ট করুন</button>
         <a class="fp-btn" href="{{ route('remittanceForm') }}">আরেকটি ফর্ম</a>
-        <a class="fp-btn" href="{{ $admin ? route('serviceDeskRegister') : route('serviceDesk') }}">{{ $admin ? 'রেজিস্টার' : 'হাব' }}</a>
+        <a class="fp-btn" href="{{ route('serviceDeskRegister') }}">রেজিস্টার</a>
     </div>
     <div class="fp-stage">
     <div class="ds-sheet">
