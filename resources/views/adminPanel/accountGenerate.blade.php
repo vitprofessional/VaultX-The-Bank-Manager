@@ -76,7 +76,7 @@
                                 <div class="ac-meta"><b>Branch:</b> {{ $linked_branch }}, {{ $branchDist }} &nbsp;·&nbsp; <b>Routing:</b> {{ $routingNo }} &nbsp;·&nbsp; <b>SWIFT:</b> {{ $swiftCode }}</div>
                                 <div class="ac-title">ACCOUNT DETAILS CARD</div>
                                 <table class="ac-table">
-                                    <colgroup><col style="width:15.5mm"><col style="width:26mm"><col style="width:11mm"><col></colgroup>
+                                    <colgroup><col style="width:19mm"><col style="width:23mm"><col style="width:12.5mm"><col></colgroup>
                                     <tr><th>A/C Name</th><td colspan="3" class="ac-big ac-bn">{{ $data->acName }}</td></tr>
                                     <tr><th>A/C Number</th><td colspan="3" class="ac-big ac-num">{{ \App\Support\BnFormat::accountNo($data->acNumber) }}</td></tr>
                                     <tr><th>Account Type</th><td>{{ $data->acType }}</td><th>Mobile</th><td class="ac-num" style="letter-spacing:.02em">{{ $data->acMobile }}</td></tr>
@@ -97,7 +97,7 @@
                                         <th>Outlet</th><td>{{ $outletName }}</td>
                                     </tr>
                                 </table>
-                                <div class="ac-foot"><b>Branch:</b> {{ $contactNo }} ({{ $cfg->contact_hours ?? null ?: '9.30AM–5.30PM' }}) &nbsp;·&nbsp; <b>Helpline:</b> {{ $helpline }} (24/7)</div>
+                                <div class="ac-foot"><span><b>Branch:</b> {{ $contactNo }} ({{ $cfg->contact_hours ?? null ?: '9.30AM–5.30PM' }})</span> &nbsp;·&nbsp; <span><b>Helpline:</b> {{ $helpline }} (24/7)</span></div>
                             </div>
                         </div>
                 </div>

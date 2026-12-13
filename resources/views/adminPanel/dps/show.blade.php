@@ -90,7 +90,7 @@
                                     <div class="ac-meta"><b>Branch:</b> {{ $branch }}, {{ $branchDist }} &nbsp;·&nbsp; <b>Routing:</b> {{ $routingNo }} &nbsp;·&nbsp; <b>SWIFT:</b> {{ $swiftCode }}</div>
                                     <div class="ac-title">DPS DETAILS CARD</div>
                                     <table class="ac-table">
-                                        <colgroup><col style="width:14mm"><col style="width:31mm"><col style="width:13mm"><col></colgroup>
+                                        <colgroup><col style="width:19mm"><col style="width:27mm"><col style="width:15mm"><col></colgroup>
                                         <tr><th>Name</th><td class="ac-bn" style="font-weight:700">{{ $dps->customer_name }}</td><th>Monthly</th><td style="font-weight:700">Tk {{ BnFormat::amount($dps->monthly_amount) }}</td></tr>
                                         <tr><th>DPS No.</th><td class="ac-num" style="font-weight:700">{{ BnFormat::accountNo($dps->dps_number) }}</td><th>Term</th><td>{{ $termEn }}</td></tr>
                                         <tr><th>Savings A/C</th><td class="ac-num">{{ $dps->savings_ac_no ? BnFormat::accountNo($dps->savings_ac_no) : '—' }}</td><th>Due Date</th><td>{{ $dps->installment_day ? $dps->installment_day . date('S', mktime(0, 0, 0, 1, $dps->installment_day)) : '—' }}</td></tr>
@@ -111,7 +111,7 @@
                                             <th>Maturity</th><td>{{ $dps->maturity_date->format('M Y') }}</td>
                                         </tr>
                                     </table>
-                                    <div class="ac-foot"><b>Outlet:</b> {{ $contactNo }} ({{ $cfg->contact_hours ?? null ?: '9.30AM–5.30PM' }}) &nbsp;·&nbsp; <b>Helpline:</b> {{ $helpline }} (24/7)</div>
+                                    <div class="ac-foot"><span><b>Outlet:</b> {{ $contactNo }} ({{ $cfg->contact_hours ?? null ?: '9.30AM–5.30PM' }})</span> &nbsp;·&nbsp; <span><b>Helpline:</b> {{ $helpline }} (24/7)</span></div>
                                 </div>
                             </div>
                         </div>
