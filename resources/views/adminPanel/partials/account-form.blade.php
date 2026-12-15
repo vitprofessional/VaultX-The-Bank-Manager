@@ -82,6 +82,16 @@
         <p class="bm-help">ছাপ না নেওয়া থাকলে কিছু বাছাই না করলেও চলবে।</p>
     </fieldset>
 
+    <fieldset class="bm-choice-group">
+        <legend class="bm-label">অ্যাকাউন্টটি কি আগে থেকেই খোলা? <small>Existing account</small></legend>
+        @php $isLegacy = (bool) old('is_legacy', $account->is_legacy ?? false); @endphp
+        <label class="bm-check bm-c-teacher" style="max-width:640px"><input type="checkbox" name="is_legacy" id="isLegacy" value="1" @checked($isLegacy)><span><strong>হ্যাঁ, পুরনো অ্যাকাউন্ট — শুধু সিস্টেমে তুলছি</strong><small>"আজ/এই মাসে নতুন অ্যাকাউন্ট" গণনায় ধরা হবে না</small></span></label>
+        <div id="legacyDateBox" class="mt-2" style="max-width:320px" @unless($isLegacy) hidden @endunless>
+            <label class="bm-label" for="openedOn">আসল খোলার তারিখ <small>জানা থাকলে · ঐচ্ছিক</small></label>
+            <input type="date" class="form-control" id="openedOn" name="opened_on" max="{{ now()->toDateString() }}" value="{{ old('opened_on', optional($account->opened_on ?? null)->toDateString()) }}">
+        </div>
+    </fieldset>
+
     <div class="d-flex flex-wrap gap-2">
         <button type="submit" class="bm-btn bm-btn-primary">
             <i class="fa-solid {{ $isEdit ? 'fa-floppy-disk' : 'fa-user-plus' }}" aria-hidden="true"></i>
@@ -108,6 +118,10 @@
         }
         input.addEventListener('input', update);
         update();
+    })();
+    (function () {
+        var c = document.getElementById('isLegacy'), box = document.getElementById('legacyDateBox');
+        if (c && box) { c.addEventListener('change', function () { box.hidden = !c.checked; }); }
     })();
 </script>
 @endpush

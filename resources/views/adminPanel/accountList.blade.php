@@ -12,9 +12,12 @@
         'Interest Fee' => ['সুদমুক্ত', 'teacher'],
         'Salary' => ['বেতন', 'staff'],
     ];
-    $todayCount = $accounts->filter(fn ($a) => $a->created_at && $a->created_at->isToday())->count();
-    $monthCount = $accounts->filter(fn ($a) => $a->created_at && $a->created_at->isSameMonth(now()))->count();
-    $mineCount = $accounts->where('employee_id', $employee_id)->count();
+    // পুরনো (আগে খোলা, শুধু তোলা) অ্যাকাউন্ট নতুনের গণনায় ধরা হয় না
+    $fresh = $accounts->where('is_legacy', false);
+    $legacyCount = $accounts->count() - $fresh->count();
+    $todayCount = $fresh->filter(fn ($a) => $a->created_at && $a->created_at->isToday())->count();
+    $monthCount = $fresh->filter(fn ($a) => $a->created_at && $a->created_at->isSameMonth(now()))->count();
+    $mineCount = $fresh->where('employee_id', $employee_id)->count();
     $isSuper = Session::has('superAdmin');
 @endphp
 
@@ -40,7 +43,7 @@
     <div class="bm-kpis">
         <div class="bm-kpi bm-c-student">
             <span class="bm-kpi-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
-            <div class="bm-kpi-body"><span class="bm-kpi-label">মোট অ্যাকাউন্ট</span><span class="bm-kpi-value">{{ $bn(number_format($accounts->count())) }}</span><span class="bm-kpi-hint">সব সময়ের</span></div>
+            <div class="bm-kpi-body"><span class="bm-kpi-label">মোট অ্যাকাউন্ট</span><span class="bm-kpi-value">{{ $bn(number_format($accounts->count())) }}</span><span class="bm-kpi-hint">সব সময়ের@if($legacyCount) · পুরনো {{ $bn($legacyCount) }}টি@endif</span></div>
         </div>
         <div class="bm-kpi bm-c-teacher">
             <span class="bm-kpi-icon"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i></span>
@@ -108,13 +111,19 @@
                                     <td><span class="bm-tag bm-c-{{ $typePalette }}">{{ $typeLabel }}</span></td>
                                     <td>@if($d->acMobile)<a class="bm-mono bm-tel" href="tel:{{ $d->acMobile }}">{{ $d->acMobile }}</a>@else — @endif</td>
                                     <td data-order="{{ $d->created_at?->timestamp ?? 0 }}">
-                                        <span class="bm-time">{{ $d->created_at ? $d->created_at->format('d M Y') : '—' }}</span>
+                                        @if($d->is_legacy)
+                                            <span class="bm-tag bm-c-system">পুরনো অ্যাকাউন্ট</span>
+                                            <small class="d-block text-muted">{{ $d->opened_on ? 'খোলা: ' . $d->opened_on->format('d M Y') : 'তোলা: ' . ($d->created_at ? $d->created_at->format('d M Y') : '—') }}</small>
+                                        @else
+                                            <span class="bm-time">{{ $d->created_at ? $d->created_at->format('d M Y') : '—' }}</span>
+                                        @endif
                                         <small class="d-block text-muted">{{ $openers[$d->employee_id] ?? '' }}</small>
                                     </td>
                                     <td class="bm-actions">
                                         <a href="{{ route('acView', ['id' => $d->id]) }}" class="bm-icon-btn" aria-label="{{ $d->acName }} — কার্ড দেখুন ও প্রিন্ট" title="কার্ড দেখুন ও প্রিন্ট"><i class="fa-solid fa-print" aria-hidden="true"></i></a>
                                         <a href="{{ route('accountForms', ['id' => $d->id]) }}" class="bm-icon-btn" aria-label="{{ $d->acName }} — ফর্ম ও আবেদন" title="ফর্ম ও আবেদন (এটিএম, চেক বই, ডরমেন্ট)"><i class="fa-solid fa-file-signature" aria-hidden="true"></i></a>
                                         @if($canEdit)
+                                            <form method="POST" action="{{ route('acLegacy', ['id' => $d->id]) }}" style="display:inline">@csrf<button type="submit" class="bm-icon-btn" aria-label="{{ $d->acName }} — {{ $d->is_legacy ? 'নতুন হিসেবে ফেরান' : 'পুরনো অ্যাকাউন্ট হিসেবে চিহ্নিত করুন' }}" title="{{ $d->is_legacy ? 'নতুন হিসেবে ফেরান' : 'পুরনো অ্যাকাউন্ট (গণনায় ধরবে না)' }}"><i class="fa-solid {{ $d->is_legacy ? 'fa-rotate-left' : 'fa-clock-rotate-left' }}" aria-hidden="true"></i></button></form>
                                             <a href="{{ route('acEdit', ['id' => $d->id]) }}" class="bm-icon-btn" aria-label="{{ $d->acName }} — পরিবর্তন" title="পরিবর্তন"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
                                             <a data-method="post" href="{{ route('acDelete', ['id' => $d->id]) }}" onclick="return confirm('{{ $d->acName }}-এর অ্যাকাউন্টটি মুছে ফেলবেন?')" class="bm-icon-btn bm-icon-btn-danger" aria-label="{{ $d->acName }} — মুছুন" title="মুছুন"><i class="fa-solid fa-trash" aria-hidden="true"></i></a>
                                         @endif

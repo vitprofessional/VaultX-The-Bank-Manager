@@ -3,7 +3,12 @@
     $fill = 'display:inline-block;border-bottom:1px dotted #333;text-align:center;font-family:Arial,sans-serif;font-weight:700;font-size:15px;color:#1E3A8A;padding:0 6px';
     $val = 'font-family:Arial,sans-serif;font-weight:700;font-size:15px;color:#1E3A8A';
 @endphp
-<div class="fs-sheet fs-a4" style="width:794px;height:1123px;background:#fff;box-sizing:border-box;padding:96px 92px 80px;font-family:'Hind Siliguri','SolaimanLipi',sans-serif;color:#111;font-size:15px;line-height:2;display:flex;flex-direction:column">
+<div class="fs-sheet fs-a4" style="width:794px;height:1123px;background:#fff;box-sizing:border-box;padding:44px 92px 70px;font-family:'Hind Siliguri','SolaimanLipi',sans-serif;color:#111;font-size:15px;line-height:2;display:flex;flex-direction:column">
+    <div style="display:grid;grid-template-columns:90px 1fr 90px;align-items:center;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:16px;line-height:1.3">
+        <img src="{{ asset('public/img/forms/dbbl_color.png') }}" alt="ডাচ্-বাংলা ব্যাংক" style="display:block;max-width:100%;max-height:66px;object-fit:contain">
+        <div style="text-align:center"><div style="font-weight:700;font-size:21px">ডাচ্-বাংলা ব্যাংক পিএলসি</div><div style="font-family:Arial,sans-serif;font-weight:700;font-size:14px;color:#4B4B4B;letter-spacing:.03em">Dutch-Bangla Bank PLC</div><div style="font-size:14px;font-weight:600">এজেন্ট ব্যাংকিং</div><div style="font-family:Arial,sans-serif;font-size:12px;color:#444">Helpline 16216 · www.dutchbanglabank.com</div></div>
+        <img src="{{ asset('public/img/forms/agent_banking.jpg') }}" alt="DBBL Agent Banking" style="display:block;max-width:100%;max-height:66px;object-fit:contain;justify-self:end">
+    </div>
     <div style="text-align:right">তারিখ: <span data-bind="dateBn">{{ $f['dateBn'] }}</span></div>
     <div>বরাবর,<br>হেড অব এজেন্ট ব্যাংকিং<br>ডাচ্-বাংলা ব্যাংক পিএলসি<br>৪৭, মতিঝিল বাণিজ্যিক এলাকা<br>ঢাকা-১০০০।</div>
     <div style="margin-top:14px"><b>বিষয়:</b> দীর্ঘ দিন লেনদেন না করায় Dormant একাউন্ট চালু প্রসঙ্গে।</div>

@@ -34,6 +34,8 @@ class FrontController extends Controller
             'acType' => ['required', 'string', 'max:50'],
             'acMobile' => ['nullable', 'string', 'max:20'],
             'acFinger' => ['nullable', Rule::in(self::FINGERS)],
+            'is_legacy' => ['nullable', 'boolean'],
+            'opened_on' => ['nullable', 'date', 'before_or_equal:today'],
         ];
     }
 
@@ -50,6 +52,7 @@ class FrontController extends Controller
         $data->acType = $requ->acType;
         $data->acMobile = trim((string) $requ->acMobile);
         $data->acFinger = $requ->acFinger;
+        $this->applyLegacy($data, $requ);
         $data->employee_id = CurrentEmployee::id();
 
         if ($data->save()) {
@@ -107,6 +110,7 @@ class FrontController extends Controller
         $data->acType = $requ->acType;
         $data->acMobile = trim((string) $requ->acMobile);
         $data->acFinger = $requ->acFinger;
+        $this->applyLegacy($data, $requ);
         // employee_id (কে খুলেছে) অপরিবর্তিত থাকবে
 
         if ($data->save()) {
@@ -138,6 +142,35 @@ class FrontController extends Controller
     /**
      * সুপার অ্যাডমিন সব অ্যাকাউন্ট, অন্যরা শুধু নিজের খোলা অ্যাকাউন্ট এডিট/ডিলিট করতে পারবে।
      */
+    /** পুরনো (আগে খোলা) অ্যাকাউন্ট হলে চিহ্নিত করা; আসল খোলার তারিখ ঐচ্ছিক */
+    private function applyLegacy(AccountList $data, Request $requ): void
+    {
+        $data->is_legacy = $requ->boolean('is_legacy');
+        $data->opened_on = $data->is_legacy && $requ->filled('opened_on') ? $requ->input('opened_on') : null;
+    }
+
+    /** তালিকা থেকে এক ক্লিকে পুরনো/নতুন চিহ্ন বদলানো */
+    public function acLegacy($id)
+    {
+        $data = AccountList::find($id);
+        if (!$data) {
+            return back()->with('error', 'অ্যাকাউন্ট পাওয়া যায়নি।');
+        }
+        if (!$this->canEditAccount($data)) {
+            return back()->with('error', 'এই অ্যাকাউন্ট পরিবর্তনের অনুমতি আপনার নেই।');
+        }
+
+        $old = $data->toArray();
+        $data->is_legacy = !$data->is_legacy;
+        if (!$data->is_legacy) {
+            $data->opened_on = null;
+        }
+        $data->save();
+        AuditLogger::log('account.update', $data, $old, $data->toArray());
+
+        return back()->with('success', $data->is_legacy ? 'পুরনো অ্যাকাউন্ট হিসেবে চিহ্নিত হয়েছে, নতুনের গণনায় আর ধরা হবে না।' : 'নতুন অ্যাকাউন্ট হিসেবে ফেরানো হয়েছে।');
+    }
+
     private function canEditAccount(AccountList $account): bool
     {
         if (CurrentEmployee::isSuperAdmin()) {

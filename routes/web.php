@@ -206,6 +206,8 @@ Route::middleware(['employeeAuth'])->group(function(){
         'acUpdate'
     ])->name('acUpdate');
 
+    Route::post('/account/{id}/legacy', [FrontController::class, 'acLegacy'])->whereNumber('id')->name('acLegacy');
+
     Route::post('/account/del/{id}',[
         FrontController::class,
         'acDelete'
