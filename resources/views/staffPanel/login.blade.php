@@ -35,6 +35,7 @@
           <form method="POST" action="{{ route('staffLoginSubmit') }}" id="staffLoginForm" class="bm-auth-form">
             @csrf
             <input type="hidden" name="device_fingerprint" id="deviceFingerprint">
+            <input type="hidden" name="device_token" id="deviceToken">
 
             <div class="bm-field">
               <label for="employeeCode">কর্মী কোড <small>Employee Code</small></label>
@@ -84,8 +85,24 @@
 
             const input = document.getElementById('deviceFingerprint');
             if (input) {
-                input.value = hashString(source);
+                input.value = hashString(source); // শুধু পুরনো যুক্ততা নতুন পদ্ধতিতে তোলার জন্য
             }
+
+            // স্থায়ী কম্পিউটার-টোকেন: একবার তৈরি হয়ে ব্রাউজারে থাকে, আপডেট/জুম/রেজোলিউশনে বদলায় না
+            const KEY = 'bm_device_token';
+            const valid = (t) => typeof t === 'string' && /^dv_[a-f0-9]{32}$/.test(t);
+            let token = null;
+            try { token = localStorage.getItem(KEY); } catch (e) {}
+            const fromServer = @json($deviceCookie ?? null);
+            if (valid(fromServer)) { token = fromServer; }
+            if (!valid(token)) {
+                const bytes = new Uint8Array(16);
+                (window.crypto || window.msCrypto).getRandomValues(bytes);
+                token = 'dv_' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+            }
+            try { localStorage.setItem(KEY, token); } catch (e) {}
+            const tokenInput = document.getElementById('deviceToken');
+            if (tokenInput) { tokenInput.value = token; }
         })();
     </script>
 @endpush

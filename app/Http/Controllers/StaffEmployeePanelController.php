@@ -7,15 +7,23 @@ use App\Models\StaffEmployee;
 use App\Support\OfficeHours;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class StaffEmployeePanelController extends Controller
 {
-    public function loginView()
+    private const DEVICE_COOKIE = 'bm_device';
+
+    private function validToken(?string $t): ?string
     {
-        return view('staffPanel.login');
+        return is_string($t) && preg_match('/^dv_[a-f0-9]{32}$/', $t) ? $t : null;
+    }
+
+    public function loginView(Request $request)
+    {
+        return view('staffPanel.login', ['deviceCookie' => $this->validToken($request->cookie(self::DEVICE_COOKIE))]);
     }
 
     public function login(Request $request)
@@ -23,7 +31,8 @@ class StaffEmployeePanelController extends Controller
         $validated = $request->validate([
             'employee_code' => ['required', 'string', 'max:60'],
             'password' => ['required', 'string', 'max:64'],
-            'device_fingerprint' => ['required', 'string', 'max:191'],
+            'device_fingerprint' => ['nullable', 'string', 'max:191'], // আগের পদ্ধতির হ্যাশ — শুধু পুরনো যুক্ততা নতুনে তোলার জন্য
+            'device_token' => ['nullable', 'string', 'max:64'],
         ]);
 
         if (!$this->isDesktopRequest($request->userAgent() ?? '')) {
@@ -50,23 +59,45 @@ class StaffEmployeePanelController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        $fingerprint = $validated['device_fingerprint'];
+        // কম্পিউটার চেনা: ব্রাউজারে সংরক্ষিত র‍্যান্ডম টোকেন (localStorage) + দীর্ঘমেয়াদি কুকি।
+        // আগের মতো ব্রাউজার আপডেট/জুম/রেজোলিউশনের উপর নির্ভর করে না, তাই বারবার "রিসেট" হয় না।
+        $candidates = array_values(array_unique(array_filter([
+            $this->validToken($validated['device_token'] ?? null),
+            $this->validToken($request->cookie(self::DEVICE_COOKIE)),
+        ])));
+        $legacy = (string) ($validated['device_fingerprint'] ?? '');
+        $bound = (string) $staff->device_fingerprint;
 
-        if (empty($staff->device_fingerprint)) {
-            $alreadyBound = StaffEmployee::where('device_fingerprint', $fingerprint)
-                ->where('id', '!=', $staff->id)
-                ->exists();
-
-            if ($alreadyBound) {
+        if ($bound === '') {
+            if (!$candidates) {
+                return back()->with('error', 'কম্পিউটার চেনা যায়নি। ব্রাউজারের কুকি/স্টোরেজ চালু রেখে পেজ রিফ্রেশ করে আবার চেষ্টা করুন।')->withInput();
+            }
+            $token = $candidates[0];
+            if (StaffEmployee::where('device_fingerprint', $token)->where('id', '!=', $staff->id)->exists()) {
                 return back()->with('error', 'এই কম্পিউটার আগেই অন্য একজনের সাথে যুক্ত। একটি কম্পিউটার একজনই ব্যবহার করতে পারেন।');
             }
-
-            $staff->device_fingerprint = $fingerprint;
+            $staff->device_fingerprint = $token;
             $staff->device_bound_at = now();
             $staff->save();
-        } elseif ($staff->device_fingerprint !== $fingerprint) {
-            return back()->with('error', 'এই অ্যাকাউন্ট অন্য কম্পিউটারের সাথে যুক্ত। কম্পিউটার বদলাতে অ্যাডমিনকে বলুন।');
+        } elseif (str_starts_with($bound, 'dv_')) {
+            if (!in_array($bound, $candidates, true)) {
+                return back()->with('error', 'এই অ্যাকাউন্ট অন্য কম্পিউটারের সাথে যুক্ত। কম্পিউটার বদলাতে অ্যাডমিনকে বলুন।');
+            }
+        } else {
+            // পুরনো পদ্ধতির যুক্ততা: মিললে সাইলেন্টলি নতুন টোকেনে তুলে দেওয়া হয়, না মিললে অ্যাডমিন একবার রিসেট দেবেন
+            if ($legacy === '' || !hash_equals($bound, $legacy) || !$candidates) {
+                return back()->with('error', 'এই অ্যাকাউন্ট অন্য কম্পিউটারের সাথে যুক্ত। কম্পিউটার বদলাতে অ্যাডমিনকে বলুন।');
+            }
+            $token = $candidates[0];
+            if (StaffEmployee::where('device_fingerprint', $token)->where('id', '!=', $staff->id)->exists()) {
+                return back()->with('error', 'এই কম্পিউটার আগেই অন্য একজনের সাথে যুক্ত। একটি কম্পিউটার একজনই ব্যবহার করতে পারেন।');
+            }
+            $staff->device_fingerprint = $token;
+            $staff->save();
         }
+
+        // কুকি সবসময় যুক্ত টোকেনের সাথে মিলিয়ে রাখা (পাঁচ বছর)
+        Cookie::queue(Cookie::make(self::DEVICE_COOKIE, (string) $staff->device_fingerprint, 60 * 24 * 365 * 5, '/', null, null, true, false, 'lax'));
 
         $request->session()->regenerate();
         session()->put('staffEmployee', $staff->id);

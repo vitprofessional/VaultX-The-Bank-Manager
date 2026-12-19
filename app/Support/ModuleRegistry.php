@@ -63,11 +63,13 @@ class ModuleRegistry
             ],
             [
                 'slug' => 'dps', 'label' => 'ডিপিএস', 'icon' => 'fa-piggy-bank', 'palette' => 'result',
-                'description' => 'গ্রাহকের ডিপিএস খোলা, তালিকা, কার্ড প্রিন্ট আর মেয়াদপূর্তিতে বন্ধ করা।',
+                'description' => 'গ্রাহকের ডিপিএস খোলা, তালিকা, কার্ড প্রিন্ট, মেয়াদপূর্তিতে বন্ধ করা আর অফার লেটারের রেট।',
                 'items' => [
                     ['label' => 'ডিপিএস তালিকা', 'hint' => 'DPS List', 'route' => 'dpsList', 'icon' => 'fa-list-check', 'palette' => 'result', 'roles' => self::ALL, 'active' => ['dpsList', 'dpsShow', 'dpsEdit']],
                     ['label' => 'নতুন ডিপিএস', 'hint' => 'Open DPS', 'route' => 'dpsCreate', 'icon' => 'fa-circle-plus', 'palette' => 'student', 'roles' => self::ALL, 'active' => ['dpsCreate']],
                     ['label' => 'মেয়াদপূর্তি ও বন্ধ', 'hint' => 'Maturity & Close', 'route' => 'dpsMaturity', 'icon' => 'fa-flag-checkered', 'palette' => 'teacher', 'roles' => self::ALL, 'active' => ['dpsMaturity']],
+                    ['label' => 'অফার লেটার', 'hint' => 'Offer Letter', 'route' => 'offerLetter', 'icon' => 'fa-file-lines', 'palette' => 'academic', 'roles' => self::ALL, 'active' => ['offerLetter']],
+                    ['label' => 'অফার লেটারের রেট', 'hint' => 'Offer Rates', 'route' => 'offerLetterRates', 'icon' => 'fa-percent', 'palette' => 'warn', 'roles' => self::ADMINS, 'active' => ['offerLetterRates']],
                 ],
             ],
             [

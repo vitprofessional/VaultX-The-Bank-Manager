@@ -7,6 +7,7 @@ use App\Http\Controllers\DebitCreditController;
 use App\Http\Controllers\CalculasController;
 use App\Http\Controllers\FrontController;
 use App\Http\Controllers\DpsController;
+use App\Http\Controllers\OfferLetterController;
 use App\Http\Controllers\AccountFormController;
 use App\Http\Controllers\ServerConfiguration;
 use App\Http\Controllers\EmployeePayrollController;
@@ -222,6 +223,7 @@ Route::middleware(['employeeAuth'])->group(function(){
     Route::post('/forms/{form}/status', [AccountFormController::class, 'status'])->whereNumber('form')->name('accountFormStatus');
 
     // ডিপিএস
+    Route::get('/offer-letter', [OfferLetterController::class, 'show'])->name('offerLetter');
     Route::get('/dps', [DpsController::class, 'index'])->name('dpsList');
     Route::get('/dps/create', [DpsController::class, 'create'])->name('dpsCreate');
     Route::post('/dps/save', [DpsController::class, 'store'])->name('dpsStore');
@@ -255,6 +257,9 @@ Route::middleware(['employeeAuth'])->group(function(){
 });
 
 Route::middleware(['employeeAdmin'])->group(function(){
+    // অফার লেটারের রেট সেটিংস
+    Route::get('/offer-letter/rates', [OfferLetterController::class, 'edit'])->name('offerLetterRates');
+    Route::post('/offer-letter/rates', [OfferLetterController::class, 'update'])->name('offerLetterRatesSave');
     // সেবা আবেদন ও রেমিট্যান্স — রেজিস্টার ও অবস্থা বদল
     Route::get('/service-desk/register/csv', [ServiceDeskController::class, 'csv'])->name('serviceDeskCsv');
     Route::post('/service-desk/service/{id}/status', [ServiceDeskController::class, 'serviceStatus'])->whereNumber('id')->name('serviceRequestStatus');
